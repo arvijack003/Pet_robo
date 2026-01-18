@@ -22,8 +22,8 @@ class SpeechEngine:
         self.is_speaking = False
         
         # 1. SETUP WHISPER (STT)
-        print("Loading Whisper STT Model (tiny)...")
-        self.stt_model = whisper.load_model("tiny")
+        print("Loading Whisper STT Model (turbo)...")
+        self.stt_model = whisper.load_model("turbo")
         
         # 2. SETUP PIPER (TTS)
         self.tts_voice = None

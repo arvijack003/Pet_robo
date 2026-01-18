@@ -1,267 +1,196 @@
-import pygame
-import sys
-import cv2
 import mediapipe as mp
-import threading
-import queue
-import time
-import numpy as np
-import sounddevice as sd
+import cv2
 
-# --- IMPORTS ---
-from robot_face import CatEyes, WIDTH, HEIGHT, BG_COLOR
-
-# --- CHECK MODULES ---
-try:
-    from voice_detection import VoiceSystem
-    VOICE_AVAILABLE = True
-except ImportError:
-    print("❌ ERROR: voice_detection.py not found.")
-    VOICE_AVAILABLE = False
-
-try:
-    from llm_handler import LLMClient
-    LLM_AVAILABLE = True
-except ImportError:
-    print("⚠️ WARNING: llm_handler.py not found.")
-    LLM_AVAILABLE = False
-
-try:
-    from speech_engine import SpeechEngine
-    TTS_AVAILABLE = True
-except ImportError:
-    print("⚠️ WARNING: speech_engine.py not found.")
-    TTS_AVAILABLE = False
-
-# --- CONFIGURATION ---
-FPS = 30  # Reduced from 60 to save CPU for Audio
-VOICE_LISTEN_DURATION = 4.0 
-CLAP_THRESHOLD = 0.8  
-SILENCE_THRESHOLD = 0.02
-
-# --- GLOBAL STATE ---
-voice_queue = queue.Queue()
-bot_mouth = None
-is_sleeping = True
-just_woke_up = False 
-
-# --- AUDIO WORKER ---
-def audio_listener_worker(mic_index):
-    global is_sleeping, just_woke_up
-    if not VOICE_AVAILABLE: return
+class GestureDetector:
+    """
+    Detects specific hand gestures for pet interactions.
+    - Thumbs up = Treat/Reward
+    - Open palm = Pet/Stroke
+    - Pointing = Play/Follow
+    - Peace sign = Special trick
+    """
     
-    print(f">> Audio Thread Started on Device {mic_index}...")
-    
-    # CRITICAL FIX: High latency prevents crashes
-    sd.default.device = (mic_index, None)
-    sd.default.latency = 'high'
-    
-    bot_ears = VoiceSystem()
-    
-    while True:
-        try:
-            # 1. PAUSE IF SPEAKING
-            if bot_mouth and bot_mouth.is_speaking:
-                time.sleep(0.5)
-                continue
-
-            # 2. SLEEP MODE (Clap Detection)
-            if is_sleeping:
-                audio = bot_ears.listen(duration=0.5)
-                if audio is not None:
-                    volume = np.linalg.norm(audio) * 10
-                    if volume > CLAP_THRESHOLD:
-                        print(f"CLAP DETECTED! (Vol: {volume:.2f})")
-                        is_sleeping = False
-                        just_woke_up = True 
-                        voice_queue.put(("WAKE_TRIGGER", "User", "NEUTRAL"))
-                continue
-
-            # 3. AWAKE MODE
-            audio = bot_ears.listen(duration=VOICE_LISTEN_DURATION)
-            if audio is not None:
-                vol = np.linalg.norm(audio) * 10
-                if vol > SILENCE_THRESHOLD: 
-                    text, name, emo, conf = bot_ears.analyze(audio)
-                    if text:
-                        voice_queue.put((text, name, emo))
-                
-            time.sleep(0.1)
-            
-        except Exception as e:
-            print(f"Audio Loop Error: {e}")
-            time.sleep(1) # Safety pause
-
-# --- LOGIC HANDLER ---
-def process_logic(llm, text, name, emotion):
-    global just_woke_up
-    
-    response_text = ""
-    target_face = "NEUTRAL"
-    
-    # CASE A: JUST WOKE UP
-    if text == "WAKE_TRIGGER":
-        response_text = "I am online. Who is there?"
-        target_face = "CURIOUS"
-        return response_text, target_face
-
-    if just_woke_up:
-        response_text = f"Good morning {name}! I noticed you sound {emotion}."
-        if emotion == "HAPPY": response_text += " That is great!"
-        elif emotion == "SAD" or emotion == "SLEEPY": response_text += " I hope you feel better."
-        elif emotion == "ANGRY": response_text += " Relax, I am here."
+    def __init__(self):
+        self.mp_hands = mp.solutions.hands
+        self.hands = self.mp_hands.Hands(
+            max_num_hands=1,
+            min_detection_confidence=0.7,
+            min_tracking_confidence=0.5
+        )
+        self.mp_drawing = mp.solutions.drawing_utils
         
-        target_face = "HAPPY"
-        just_woke_up = False 
+        self.last_gesture = None
+        self.gesture_confirmed_frames = 0
+        self.CONFIRMATION_THRESHOLD = 5  # Needs 5 frames to confirm
+    
+    def _finger_extended(self, landmarks, finger_tip_id, finger_pip_id):
+        """Check if a finger is extended"""
+        tip = landmarks[finger_tip_id]
+        pip = landmarks[finger_pip_id]
+        return tip.y < pip.y  # Tip is above PIP joint
+    
+    def _detect_gesture_type(self, landmarks):
+        """
+        Identify specific gesture from hand landmarks.
+        Returns: gesture_name or None
+        """
+        # Landmark indices
+        THUMB_TIP = 4
+        INDEX_TIP = 8
+        MIDDLE_TIP = 12
+        RING_TIP = 16
+        PINKY_TIP = 20
         
-    # CASE B: NORMAL CONVERSATION
-    else:
-        print(f"\n[User] {name} ({emotion}): '{text}'")
-        if LLM_AVAILABLE and llm:
-            response_text = llm.query(prompt=text, user_name=name, emotion=emotion)
-        else:
-            response_text = f"I heard {text}. (LLM Offline)"
-
-        if emotion == "HAPPY": target_face = "HAPPY"
-        elif emotion == "ANGRY": target_face = "ANGRY"
-        elif emotion == "PLAYFUL": target_face = "PLAYFUL"
-        elif emotion == "SLEEPY": target_face = "SLEEPY"
-
-    print(f"[Robot] {response_text}")
-    if TTS_AVAILABLE and bot_mouth:
-        bot_mouth.say(response_text)
+        THUMB_IP = 3
+        INDEX_PIP = 6
+        MIDDLE_PIP = 10
+        RING_PIP = 14
+        PINKY_PIP = 18
         
-    return response_text, target_face
-
-# --- HELPER: MIC SELECTION ---
-def select_microphone():
-    print("\n--- AVAILABLE MICROPHONES ---")
-    print(sd.query_devices())
-    print("-----------------------------")
-    try:
-        idx = int(input("Enter Mic ID: "))
-        return idx
-    except:
-        return None
-
-# --- MAIN ---
-if __name__ == "__main__":
-    mic_idx = select_microphone()
-
-    mp_hands = mp.solutions.hands
-    mp_drawing = mp.solutions.drawing_utils
-    hands = mp_hands.Hands(max_num_hands=1, min_detection_confidence=0.7)
-
-    pygame.init()
-    screen = pygame.display.set_mode((WIDTH, HEIGHT), pygame.RESIZABLE)
-    pygame.display.set_caption("EMO: AI Robot")
-    clock = pygame.time.Clock()
-    cap = cv2.VideoCapture(0)
-    font = pygame.font.SysFont("arial", 22)
-
-    llm_client = None
-    if LLM_AVAILABLE:
-        llm_client = LLMClient(host="http://127.0.0.1:1234")
-
-    if TTS_AVAILABLE:
-        bot_mouth = SpeechEngine(model_dir="utils/tts")
-
-    if VOICE_AVAILABLE:
-        t = threading.Thread(target=audio_listener_worker, args=(mic_idx,), daemon=True)
-        t.start()
-
-    cat = CatEyes(screen) 
-    running = True
-
-    current_speaker = "System"
-    current_response = "Zzz... (Clap to Wake)"
-    face_override_timer = 0
-    current_face_override = None
-
-    print("\n--- ROBOT STARTED ---")
-
-    while running:
-        ret, frame = cap.read()
-        if not ret: continue
-        frame = cv2.flip(frame, 1)
+        # Check which fingers are extended
+        thumb_up = landmarks[THUMB_TIP].y < landmarks[THUMB_IP].y
+        index_up = self._finger_extended(landmarks, INDEX_TIP, INDEX_PIP)
+        middle_up = self._finger_extended(landmarks, MIDDLE_TIP, MIDDLE_PIP)
+        ring_up = self._finger_extended(landmarks, RING_TIP, RING_PIP)
+        pinky_up = self._finger_extended(landmarks, PINKY_TIP, PINKY_PIP)
+        
+        fingers_up = [thumb_up, index_up, middle_up, ring_up, pinky_up]
+        count = sum(fingers_up)
+        
+        # THUMBS UP (Treat!)
+        if thumb_up and not index_up and not middle_up and not ring_up and not pinky_up:
+            return "TREAT"
+        
+        # OPEN PALM (Pet/Affection)
+        if count >= 4:  # Most fingers extended
+            return "PET"
+        
+        # POINTING (Play/Attention)
+        if index_up and not middle_up and not ring_up and not pinky_up:
+            return "PLAY"
+        
+        # PEACE SIGN (Special interaction)
+        if index_up and middle_up and not ring_up and not pinky_up:
+            return "PEACE"
+        
+        # FIST (No gesture)
+        if count == 0 or count == 1:
+            return "NONE"
+        
+        return "UNKNOWN"
+    
+    def process_frame(self, frame):
+        """
+        Process video frame and detect gestures.
+        Returns: (annotated_frame, gesture_info)
+        
+        gesture_info = {
+            "detected": True/False,
+            "gesture": "TREAT/PET/PLAY/etc",
+            "confidence": 0-100,
+            "hand_position": (x, y)
+        }
+        """
         rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+        results = self.hands.process(rgb_frame)
         
-        # LOGIC LOOP
-        try:
-            data = voice_queue.get_nowait()
-            u_text, u_name, u_emo = data
-            
-            resp_text, reaction_face = process_logic(llm_client, u_text, u_name, u_emo)
-            
-            current_response = resp_text
-            current_speaker = u_name
-            current_face_override = reaction_face
-            face_override_timer = pygame.time.get_ticks() + 5000 
-            
-        except queue.Empty:
-            pass
-
-        if current_face_override and pygame.time.get_ticks() > face_override_timer:
-            current_face_override = None
-
-        # VISION LOOP
-        results = hands.process(rgb_frame)
-        gesture_emotion = "NEUTRAL"
-        hand_detected = False
+        gesture_info = {
+            "detected": False,
+            "gesture": "NONE",
+            "confidence": 0,
+            "hand_position": (0.5, 0.5)
+        }
         
         if results.multi_hand_landmarks:
-            hand_detected = True
             for hand_landmarks in results.multi_hand_landmarks:
-                mp_drawing.draw_landmarks(frame, hand_landmarks, mp_hands.HAND_CONNECTIONS)
-                lm = hand_landmarks.landmark
-                if lm[8].y < lm[6].y: gesture_emotion = "HAPPY"
+                # Draw hand skeleton
+                self.mp_drawing.draw_landmarks(
+                    frame,
+                    hand_landmarks,
+                    self.mp_hands.HAND_CONNECTIONS
+                )
                 
-                cat.target_look_x = max(-1, min(1, (lm[8].x - 0.5) * 2.0))
-                cat.target_look_y = max(-1, min(1, (lm[8].y - 0.5) * 2.0))
-
-        # STATE UPDATE
-        if is_sleeping:
-            cat.set_state("SLEEPY")
-            current_response = "Zzz... (Clap to Wake)"
-        elif current_face_override:
-            cat.set_state(current_face_override)
-        elif hand_detected:
-            cat.set_state(gesture_emotion)
+                # Get landmarks
+                lm = hand_landmarks.landmark
+                
+                # Detect gesture
+                detected_gesture = self._detect_gesture_type(lm)
+                
+                # Require consistent gesture over multiple frames
+                if detected_gesture == self.last_gesture:
+                    self.gesture_confirmed_frames += 1
+                else:
+                    self.last_gesture = detected_gesture
+                    self.gesture_confirmed_frames = 1
+                
+                # Confirm gesture
+                if self.gesture_confirmed_frames >= self.CONFIRMATION_THRESHOLD:
+                    gesture_info["detected"] = True
+                    gesture_info["gesture"] = detected_gesture
+                    gesture_info["confidence"] = min(100, self.gesture_confirmed_frames * 10)
+                    
+                    # Get hand center position (normalized 0-1)
+                    gesture_info["hand_position"] = (
+                        lm[9].x,  # Middle of palm
+                        lm[9].y
+                    )
+                    
+                    # Draw gesture label
+                    h, w, _ = frame.shape
+                    x = int(lm[9].x * w)
+                    y = int(lm[9].y * h)
+                    
+                    cv2.putText(
+                        frame,
+                        f"{detected_gesture}",
+                        (x - 50, y - 30),
+                        cv2.FONT_HERSHEY_SIMPLEX,
+                        1,
+                        (0, 255, 0),
+                        2
+                    )
         else:
-            cat.set_state("NEUTRAL")
-
-        # RENDER
-        screen.fill(BG_COLOR)
-        cat.update()
+            # Reset if no hand detected
+            self.last_gesture = None
+            self.gesture_confirmed_frames = 0
         
-        pygame.draw.rect(screen, (30, 30, 30), (0, HEIGHT-100, WIDTH, 100))
-        
-        words = f"{current_speaker}: {current_response}".split()
-        lines = []
-        curr = []
-        for w in words:
-            if len(" ".join(curr + [w])) < 55: curr.append(w)
-            else: lines.append(" ".join(curr)); curr = [w]
-        lines.append(" ".join(curr))
-        
-        for i, line in enumerate(lines[:3]):
-            text_surf = font.render(line, True, (255, 255, 255))
-            screen.blit(text_surf, (20, HEIGHT-90 + (i*25)))
+        return frame, gesture_info
+    
+    def cleanup(self):
+        """Release resources"""
+        self.hands.close()
 
-        pygame.display.flip()
+
+# --- TESTING ---
+if __name__ == "__main__":
+    cap = cv2.VideoCapture(0)
+    detector = GestureDetector()
+    
+    print("=== GESTURE DETECTOR TEST ===")
+    print("Gestures:")
+    print("  👍 Thumbs Up = TREAT")
+    print("  ✋ Open Palm = PET")
+    print("  ☝️  Pointing = PLAY")
+    print("  ✌️  Peace Sign = PEACE")
+    print("\nPress 'q' to quit")
+    
+    while True:
+        ret, frame = cap.read()
+        if not ret:
+            break
         
-        for event in pygame.event.get():
-            if event.type == pygame.QUIT: running = False
-            if event.type == pygame.KEYDOWN:
-                if event.key == pygame.K_w: 
-                    is_sleeping = False
-                    voice_queue.put(("WAKE_TRIGGER", "Admin", "NEUTRAL"))
-
-        cv2.imshow("Robot Vision", frame)
-        clock.tick(FPS)
-        if cv2.waitKey(1) & 0xFF == ord('q'): break
-
+        frame = cv2.flip(frame, 1)  # Mirror
+        annotated_frame, gesture_info = detector.process_frame(frame)
+        
+        # Display info
+        if gesture_info["detected"] and gesture_info["gesture"] != "NONE":
+            print(f"Detected: {gesture_info['gesture']} (Confidence: {gesture_info['confidence']}%)")
+        
+        cv2.imshow("Gesture Detection", annotated_frame)
+        
+        if cv2.waitKey(1) & 0xFF == ord('q'):
+            break
+    
     cap.release()
     cv2.destroyAllWindows()
-    pygame.quit()
-    sys.exit()
+    detector.cleanup()
