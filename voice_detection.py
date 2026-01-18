@@ -4,129 +4,121 @@ import sounddevice as sd
 import numpy as np
 import os
 import json
-import re
+import whisper
 import warnings
 from speechbrain.inference.speaker import EncoderClassifier
 from transformers import pipeline
+from scipy.spatial.distance import cosine
+from scipy.io.wavfile import write
 
-# Suppress some HF warnings
 warnings.filterwarnings("ignore")
 
-class VoiceSensor:
+class VoiceSystem:
     def __init__(self):
-        print("--- INITIALIZING VOICE SENSOR ---")
-        self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-        print(f"Hardware Device: {self.device}")
-
-        # 1. Load Speaker Recognition (SpeechBrain)
-        print("Loading Speaker Model...")
-        self.speaker_classifier = EncoderClassifier.from_hparams(
-            source="speechbrain/spkrec-ecapa-voxceleb",
-            run_opts={"device": str(self.device)}
-        )
-
-        # 2. Load Emotion Recognition (HuggingFace)
-        print("Loading Emotion Model...")
-        # Note: This downloads the model (~300MB) on first run
-        self.emotion_classifier = pipeline(
-            "audio-classification", 
-            model="superb/wav2vec2-base-superb-er",
-            device=0 if torch.cuda.is_available() else -1
-        )
-
-        # Config
-        self.fs = 16000
-        self.data_dir = os.path.join("utils", "audio_samples")
-        self.enrolled_users = self._load_enrolled_users()
+        print("--- INITIALIZING AUDIO SUBSYSTEM ---")
+        self.device = "cuda" if torch.cuda.is_available() else "cpu"
+        print(f"Audio Device: {self.device}")
         
-        # Mappings
+        # 1. EMOTION MODEL (HuggingFace)
+        print("Loading Emotion Model...")
+        self.emo_pipe = pipeline("audio-classification", model="superb/wav2vec2-base-superb-er", device=0 if self.device=="cuda" else -1)
+        
+        # 2. SPEAKER RECOGNITION (SpeechBrain)
+        print("Loading Speaker Model...")
+        self.spk_classifier = EncoderClassifier.from_hparams(source="speechbrain/spkrec-ecapa-voxceleb", run_opts={"device": self.device})
+        
+        # 3. SPEECH TO TEXT (Whisper)
+        print("Loading Whisper STT...")
+        self.stt_model = whisper.load_model("tiny") # 'tiny' is fast. Use 'base' for better accuracy.
+        
+        self.fs = 16000
+        self.data_dir = "utils/audio_samples"
+        self.known_speakers = self._load_speakers()
+        
+        # Map detected emotions to Robot Face States
         self.emotion_map = {
-            "neu": "NEUTRAL",
             "hap": "HAPPY",
+            "neu": "NEUTRAL",
             "ang": "ANGRY",
-            "sad": "SLEEPY" # Mapping Sad to Sleepy as RobotFace has no 'Sad'
+            "sad": "SLEEPY", # Robot face doesn't have SAD, so we use SLEEPY or NEUTRAL
+            "exc": "PLAYFUL"
         }
 
-    def _load_enrolled_users(self):
-        """Helpers to load known users"""
-        if not os.path.exists(self.data_dir):
-            return []
-        files = os.listdir(self.data_dir)
-        users = set()
-        for f in files:
-            if f.endswith("_metadata.json"):
-                users.add(f.replace("_metadata.json", ""))
-        return list(users)
+    def _load_speakers(self):
+        """Loads all .npy files created by enroll.py"""
+        speakers = {}
+        if not os.path.exists(self.data_dir): return speakers
+        
+        for f in os.listdir(self.data_dir):
+            if f.endswith("_voiceprint.npy"):
+                name_key = f.replace("_voiceprint.npy", "")
+                emb = np.load(os.path.join(self.data_dir, f))
+                
+                # Try to find pretty name in json
+                meta_path = os.path.join(self.data_dir, f"{name_key}_meta.json")
+                if os.path.exists(meta_path):
+                    with open(meta_path) as mf:
+                        pretty_name = json.load(mf)["name"]
+                else:
+                    pretty_name = name_key
+                
+                speakers[name_key] = {"emb": emb, "name": pretty_name}
+        print(f"Loaded {len(speakers)} known speakers.")
+        return speakers
 
-    def _sanitize_filename(self, name):
-        return re.sub(r'[^a-zA-Z0-9 ]', '', name).strip().lower().replace(' ', '_')
-
-    def record_audio(self, duration=3.0):
-        """Non-blocking recording wrapper (blocks thread, not main loop)"""
-        # print("   (Listening...)")
+    def listen(self, duration=4):
+        """Records audio clip"""
         try:
             audio = sd.rec(int(duration * self.fs), samplerate=self.fs, channels=1, dtype='float32')
-            sd.wait() # Wait only within this thread
+            sd.wait()
             return audio.flatten()
         except Exception as e:
             print(f"Mic Error: {e}")
             return None
 
-    def process_audio(self, audio_data):
+    def analyze(self, audio_data):
         """
-        Input: numpy array of audio
-        Output: (Speaker_Name, Emotion_Label)
+        Full Pipeline: Audio -> Text + Speaker + Emotion
+        Returns: (text, speaker_name, emotion, confidence)
         """
-        if audio_data is None: return None, None
+        if audio_data is None: return "", "Unknown", "NEUTRAL", 0
         
-        # Save temp file for libraries that need paths
-        temp_file = "temp_live_input.wav"
+        temp_wav = "temp_proc.wav"
         try:
-            # Normalize and save
-            from scipy.io.wavfile import write
-            write(temp_file, self.fs, (audio_data * 32767).astype(np.int16))
+            write(temp_wav, self.fs, (audio_data * 32767).astype(np.int16))
+            
+            # A. TRANSCRIBE (Whisper)
+            # We use this to check if user actually said something meaningful
+            stt_result = self.stt_model.transcribe(temp_wav)
+            text = stt_result["text"].strip()
+            
+            # If text is empty/noise, ignore
+            if len(text) < 2: return "", "Unknown", "NEUTRAL", 0
 
-            # --- 1. DETECT EMOTION ---
-            # Returns list like [{'label': 'neu', 'score': 0.99}]
-            emo_res = self.emotion_classifier(temp_file, top_k=1)
+            # B. EMOTION DETECTION
+            emo_res = self.emo_pipe(temp_wav, top_k=1)
             raw_emo = emo_res[0]['label']
-            emotion = self.emotion_map.get(raw_emo, "NEUTRAL")
             confidence = emo_res[0]['score']
+            emotion = self.emotion_map.get(raw_emo, "NEUTRAL")
 
-            # Only return emotion if confident
-            if confidence < 0.5: 
-                emotion = "NEUTRAL"
-
-            # --- 2. IDENTIFY SPEAKER (Optional Simple Check) ---
-            # (Simplified for real-time speed: we assume Speaker ID is less critical 
-            # for the animation loop, but we can enable it if needed)
-            speaker = "Unknown"
+            # C. SPEAKER IDENTIFICATION
+            signal, _ = torchaudio.load(temp_wav)
+            input_emb = self.spk_classifier.encode_batch(signal).squeeze().cpu().detach().numpy()
             
-            # If you want to enable Speaker ID, uncomment this block (Slows down loop):
-            '''
-            waveform, _ = torchaudio.load(temp_file)
-            embedding = self.speaker_classifier.encode_batch(waveform).squeeze().cpu().detach().numpy()
+            best_score = 0.25 # Threshold (Cosine Similarity)
+            speaker_name = "Guest"
             
-            best_score = 0
-            for user in self.enrolled_users:
-                # Load user embedding (cached)
-                # ... (Logic from original file) ...
-                pass
-            '''
-
-            return speaker, emotion
+            if self.known_speakers:
+                for k, data in self.known_speakers.items():
+                    score = 1 - cosine(data["emb"], input_emb)
+                    if score > best_score:
+                        best_score = score
+                        speaker_name = data["name"]
+            
+            return text, speaker_name, emotion, confidence
 
         except Exception as e:
-            print(f"Processing Error: {e}")
-            return "Error", "NEUTRAL"
+            print(f"Analysis Error: {e}")
+            return "", "Error", "NEUTRAL", 0
         finally:
-            if os.path.exists(temp_file):
-                os.remove(temp_file)
-
-if __name__ == "__main__":
-    # Test Only
-    sensor = VoiceSensor()
-    print("Recording 3 seconds...")
-    rec = sensor.record_audio(3)
-    spk, emo = sensor.process_audio(rec)
-    print(f"Result: {spk}, {emo}")
+            if os.path.exists(temp_wav): os.remove(temp_wav)
