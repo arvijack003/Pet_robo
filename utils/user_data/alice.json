@@ -1,0 +1,67 @@
+{
+  "name": "Alice",
+  "created_at": "2026-02-27T17:14:11.859871",
+  "emotion_log": [
+    {
+      "emotion": "HAPPY",
+      "context": "You're so cute!",
+      "timestamp": "2026-02-27T17:14:11.859873"
+    },
+    {
+      "emotion": "NEUTRAL",
+      "context": "Give me a treat",
+      "timestamp": "2026-02-27T17:14:11.859992"
+    },
+    {
+      "emotion": "PLAYFUL",
+      "context": "Let's play!",
+      "timestamp": "2026-02-27T17:14:11.860231"
+    },
+    {
+      "emotion": "SAD",
+      "context": "How was I feeling yesterday?",
+      "timestamp": "2026-02-27T17:14:11.860589"
+    },
+    {
+      "emotion": "NEUTRAL",
+      "context": "What is the capital of France?",
+      "timestamp": "2026-02-27T17:14:11.860687"
+    },
+    {
+      "emotion": "ANGRY",
+      "context": "Stop that!",
+      "timestamp": "2026-02-27T17:14:11.861065"
+    }
+  ],
+  "interaction_log": [
+    {
+      "input": "Give me a treat",
+      "type": "ACTION",
+      "subtype": "FEED",
+      "response": "*purrs happily*",
+      "timestamp": "2026-02-27T17:14:11.860112"
+    },
+    {
+      "input": "Let's play!",
+      "type": "ACTION",
+      "subtype": "PLAY",
+      "response": "Yay!",
+      "timestamp": "2026-02-27T17:14:11.860322"
+    },
+    {
+      "input": "What is the capital of France?",
+      "type": "QUERY",
+      "subtype": "COMPLEX_QUERY",
+      "response": "That's a deep question, Alice. *meows thoughtfully*",
+      "timestamp": "2026-02-27T17:14:11.860776"
+    },
+    {
+      "input": "Stop that!",
+      "type": "ACTION",
+      "subtype": "COMMAND",
+      "response": "Okay, okay...",
+      "timestamp": "2026-02-27T17:14:11.861158"
+    }
+  ],
+  "personal_notes": []
+}

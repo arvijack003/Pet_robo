@@ -1,0 +1,93 @@
+{
+  "name": "arvi",
+  "created_at": "2026-02-27T17:22:14.048654",
+  "emotion_log": [
+    {
+      "emotion": "NEUTRAL",
+      "context": "is there authentication?",
+      "timestamp": "2026-02-27T17:22:14.048663"
+    },
+    {
+      "emotion": "SLEEPY",
+      "context": "Oh cool\u5988",
+      "timestamp": "2026-02-27T17:22:18.848511"
+    },
+    {
+      "emotion": "SLEEPY",
+      "context": "Okay.",
+      "timestamp": "2026-02-27T17:22:23.383677"
+    },
+    {
+      "emotion": "ANGRY",
+      "context": "awareness,",
+      "timestamp": "2026-02-27T17:22:38.017415"
+    },
+    {
+      "emotion": "SLEEPY",
+      "context": "Ok Monica Buye",
+      "timestamp": "2026-02-27T21:48:36.334941"
+    },
+    {
+      "emotion": "SLEEPY",
+      "context": "\u0b95\u0bc7\u0b9f\u0bcd\u0b9f\u0bc1\u0baa\u0bcd\u0baa\u0bbf\u0ba9\u0bcd\u0bb1\u0bc1 \u0b95\u0bc7\u0b9f\u0bcd\u0b9f\u0bc1\u0b95\u0bcd\u0b95\u0bc1 \u0b85\u0b95\u0bcd\u0b95\u0bca\u0ba3\u0bcd\u0b9f \u0bae\u0ba9\u0bae\u0bbe.",
+      "timestamp": "2026-02-27T21:48:41.055889"
+    },
+    {
+      "emotion": "HAPPY",
+      "context": "\u66f2\u304c\u308a\u307e\u3057\u305f",
+      "timestamp": "2026-02-27T21:48:46.015969"
+    }
+  ],
+  "interaction_log": [
+    {
+      "input": "is there authentication?",
+      "type": "QUERY",
+      "subtype": "GENERAL_QUERY",
+      "response": "I cannot reach my brain. Please check if LM Studio is running. *tail wags*",
+      "timestamp": "2026-02-27T17:22:14.051015"
+    },
+    {
+      "input": "Oh cool\u5988",
+      "type": "QUERY",
+      "subtype": "GENERAL_QUERY",
+      "response": "I cannot reach my brain. Please check if LM Studio is running. *tail wags*",
+      "timestamp": "2026-02-27T17:22:18.849802"
+    },
+    {
+      "input": "Okay.",
+      "type": "QUERY",
+      "subtype": "GENERAL_QUERY",
+      "response": "I cannot reach my brain. Please check if LM Studio is running.",
+      "timestamp": "2026-02-27T17:22:23.385072"
+    },
+    {
+      "input": "awareness,",
+      "type": "QUERY",
+      "subtype": "GENERAL_QUERY",
+      "response": "I cannot reach my brain. Please check if LM Studio is running.",
+      "timestamp": "2026-02-27T17:22:38.019064"
+    },
+    {
+      "input": "Ok Monica Buye",
+      "type": "QUERY",
+      "subtype": "GENERAL_QUERY",
+      "response": "I can't reach my brain. Is Ollama running? (ollama serve) *meows*",
+      "timestamp": "2026-02-27T21:48:36.337748"
+    },
+    {
+      "input": "\u0b95\u0bc7\u0b9f\u0bcd\u0b9f\u0bc1\u0baa\u0bcd\u0baa\u0bbf\u0ba9\u0bcd\u0bb1\u0bc1 \u0b95\u0bc7\u0b9f\u0bcd\u0b9f\u0bc1\u0b95\u0bcd\u0b95\u0bc1 \u0b85\u0b95\u0bcd\u0b95\u0bca\u0ba3\u0bcd\u0b9f \u0bae\u0ba9\u0bae\u0bbe.",
+      "type": "QUERY",
+      "subtype": "COMPLEX_QUERY",
+      "response": "I can't reach my brain. Is Ollama running? (ollama serve) *meows*",
+      "timestamp": "2026-02-27T21:48:41.057820"
+    },
+    {
+      "input": "\u66f2\u304c\u308a\u307e\u3057\u305f",
+      "type": "QUERY",
+      "subtype": "GENERAL_QUERY",
+      "response": "I can't reach my brain. Is Ollama running? (ollama serve) *meows*",
+      "timestamp": "2026-02-27T21:48:46.017491"
+    }
+  ],
+  "personal_notes": []
+}

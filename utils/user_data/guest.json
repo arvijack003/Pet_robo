@@ -1,0 +1,26 @@
+{
+  "name": "Guest",
+  "created_at": "2026-02-27T17:22:04.780526",
+  "emotion_log": [
+    {
+      "emotion": "SLEEPY",
+      "context": "Hello.",
+      "timestamp": "2026-02-27T17:22:04.780534"
+    },
+    {
+      "emotion": "SLEEPY",
+      "context": "I'm going to do a little bit of a good job. I'm going to do a little bit of a good job.",
+      "timestamp": "2026-02-27T17:41:06.288906"
+    }
+  ],
+  "interaction_log": [
+    {
+      "input": "Hello.",
+      "type": "QUERY",
+      "subtype": "WELCOME",
+      "response": "Hiii!",
+      "timestamp": "2026-02-27T17:22:04.781001"
+    }
+  ],
+  "personal_notes": []
+}

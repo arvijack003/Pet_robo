@@ -3,73 +3,101 @@ import random
 import json
 from datetime import datetime, timedelta
 
+from input_classifier import InputClassifier
+from user_memory import UserMemory
+
+
 class PetBrain:
     """
-    Hybrid Pet + LLM Brain
-    - Uses pet personality for quick reactions (treats, petting, mood)
-    - Uses LLM for complex questions and conversations
-    - Maintains autonomous pet-like behaviors
+    Hybrid Pet + LLM Brain with Classifier-based Dispatch.
+    - Uses InputClassifier to categorize all inputs
+    - Routes to specific handler functions per category
+    - Uses UserMemory to track user emotions and history
     """
-    
+
     def __init__(self, name="Emo", llm_client=None):
         self.name = name
-        self.llm = llm_client  # Optional LLM for complex queries
-        
-        # VITAL STATS (0-100)
+        self.llm = llm_client
+
+        # --- CLASSIFIER & MEMORY ---
+        self.classifier = InputClassifier()
+        self.memory = UserMemory()
+
+        # --- VITAL STATS (0-100) ---
         self.hunger = 50
         self.energy = 80
         self.affection = 50
         self.playfulness = 60
-        
-        # PERSONALITY TRAITS
+
+        # --- PERSONALITY TRAITS ---
         self.grumpiness = random.randint(20, 60)
         self.independence = random.randint(30, 70)
         self.curiosity = random.randint(40, 90)
-        
-        # MEMORY & PREFERENCES
+
+        # --- MEMORY & PREFERENCES ---
         self.favorite_person = None
         self.people_affection = {}
         self.last_fed_time = None
         self.last_petted_time = None
         self.last_played_time = None
         self.interaction_count = 0
-        
-        # STATE
+
+        # --- STATE ---
         self.current_mood = "NEUTRAL"
         self.last_update = time.time()
         self.autonomous_action_timer = time.time()
-        
-        # TREATS
+
+        # --- TREATS ---
         self.treat_count_today = 0
-        
-        print(f"🐱 {self.name} initialized with hybrid brain!")
+
+        # --- HANDLER DISPATCH TABLE ---
+        self._handlers = {
+            # Actions
+            "FEED":           self._handle_feed,
+            "PET":            self._handle_pet,
+            "PLAY":           self._handle_play,
+            "COMMAND":        self._handle_command,
+            # Queries
+            "WELCOME":        self._handle_welcome,
+            "COMPLIMENT":     self._handle_compliment,
+            "PERSONAL_PET":   self._handle_personal_pet,
+            "PERSONAL_USER":  self._handle_personal_user,
+            "GENERAL_QUERY":  self._handle_general_query,
+            "COMPLEX_QUERY":  self._handle_complex_query,
+        }
+
+        print(f"🐱 {self.name} initialized with classifier brain!")
         print(f"   Personality: Grumpy={self.grumpiness}, Independent={self.independence}")
         if self.llm:
             print(f"   ✅ LLM connected for intelligent conversations")
         else:
             print(f"   ⚠️  LLM not available - using basic responses")
-    
+
+    # =========================================================================
+    # VITALS & MOOD
+    # =========================================================================
+
     def update_vitals(self):
-        """Simulate natural stat decay over time"""
+        """Simulate natural stat decay over time."""
         now = time.time()
         elapsed = now - self.last_update
         minutes_passed = elapsed / 60.0
-        
+
         self.hunger = min(100, self.hunger + (minutes_passed * 2))
         self.energy = max(0, self.energy - (minutes_passed * 1.5))
-        
+
         if self.last_petted_time:
             time_since_pet = (now - self.last_petted_time) / 60.0
             if time_since_pet > 30:
                 self.affection = max(0, self.affection - (time_since_pet * 0.5))
-        
+
         self.playfulness = 50 + 30 * abs(((now % 3600) / 3600) - 0.5)
-        
+
         self.last_update = now
         self._update_mood()
-    
+
     def _update_mood(self):
-        """Determine current mood based on stats"""
+        """Determine current mood based on stats."""
         if self.energy < 20:
             self.current_mood = "SLEEPY"
         elif self.hunger > 80:
@@ -82,381 +110,418 @@ class PetBrain:
             self.current_mood = "SAD"
         else:
             self.current_mood = "NEUTRAL"
-    
+
+    # =========================================================================
+    # AUTONOMOUS BEHAVIOR
+    # =========================================================================
+
     def get_autonomous_behavior(self):
-        """Spontaneous actions pet does on its own"""
+        """Spontaneous actions pet does on its own."""
         now = time.time()
-        
+
         if now - self.autonomous_action_timer < random.uniform(10, 20):
             return None
-        
+
         self.autonomous_action_timer = now
         self.update_vitals()
-        
-        # SLEEP if too tired
+
         if self.energy < 15:
             return {
-                "action": "SLEEP",
-                "face": "SLEEPY",
+                "action": "SLEEP", "face": "SLEEPY",
                 "text": random.choice(["*yawns*", "Zzz...", "*curls up*"])
             }
-        
-        # DEMAND FOOD if hungry
+
         if self.hunger > 75:
             return {
-                "action": "DEMAND_FOOD",
-                "face": "ANGRY",
+                "action": "DEMAND_FOOD", "face": "ANGRY",
                 "text": random.choice([
-                    "Feed me now!", 
-                    "*meows loudly*", 
-                    "I'm starving!",
-                    "Where is my food?!"
+                    "Feed me now!", "*meows loudly*",
+                    "I'm starving!", "Where is my food?!"
                 ])
             }
-        
-        # SEEK ATTENTION if lonely
+
         if self.affection < 30 and random.random() < 0.3:
             return {
-                "action": "SEEK_ATTENTION",
-                "face": "SAD",
+                "action": "SEEK_ATTENTION", "face": "SAD",
                 "text": random.choice([
-                    "*looks at you sadly*",
-                    "Pet me...",
-                    "*meows softly*"
+                    "*looks at you sadly*", "Pet me...", "*meows softly*"
                 ])
             }
-        
-        # RANDOM PLAYFUL BURST
+
         if self.playfulness > 70 and random.random() < 0.2:
             return {
-                "action": "PLAY",
-                "face": "PLAYFUL",
+                "action": "PLAY", "face": "PLAYFUL",
                 "text": random.choice([
-                    "*zooms around*",
-                    "Wanna play?!",
-                    "*pounces at nothing*"
+                    "*zooms around*", "Wanna play?!", "*pounces at nothing*"
                 ])
             }
-        
-        # IDLE BEHAVIORS
+
         if random.random() < 0.4:
             return {
-                "action": "IDLE",
-                "face": "CURIOUS",
+                "action": "IDLE", "face": "CURIOUS",
                 "text": random.choice([
-                    "*looks around*",
-                    "*tail swishes*",
-                    "*stretches*",
-                    "...",
-                    "*blinks slowly*"
+                    "*looks around*", "*tail swishes*", "*stretches*",
+                    "...", "*blinks slowly*"
                 ])
             }
-        
+
         return None
-    
+
+    # =========================================================================
+    # MAIN INPUT PROCESSOR (CLASSIFIER-DISPATCHED)
+    # =========================================================================
+
+    def process_input(self, text, person_name="User", detected_emotion="NEUTRAL"):
+        """
+        Classify input, then dispatch to the appropriate handler.
+
+        Flow:
+        1. Classify text → type + subtype
+        2. Check mood overrides (hungry/sleepy may refuse)
+        3. Dispatch to handler function
+        4. Log emotion + interaction to UserMemory
+        """
+        self.update_vitals()
+        self.interaction_count += 1
+
+        # === STEP 1: CLASSIFY ===
+        classification = self.classifier.classify(text)
+        input_type = classification["type"]
+        subtype = classification["subtype"]
+
+        print(f"🏷️  Classified: {input_type}/{subtype} (conf={classification['confidence']:.2f})")
+
+        # === STEP 2: LOG EMOTION ===
+        self.memory.log_emotion(person_name, detected_emotion, context=text)
+
+        # === STEP 3: MOOD OVERRIDES ===
+        # Only block non-query inputs when in extreme states
+        needs_llm = subtype in ("GENERAL_QUERY", "COMPLEX_QUERY", "PERSONAL_PET")
+
+        if self.current_mood == "ANGRY" and self.hunger > 85:
+            if random.random() < 0.3 and not needs_llm:
+                return self._mood_response(
+                    ["Feed me first!", "I'm too hungry to think!", "Food. Now."],
+                    "ANGRY"
+                )
+
+        if self.current_mood == "SLEEPY" and self.energy < 15:
+            if random.random() < 0.2 and not needs_llm:
+                return self._mood_response(
+                    ["*yawns*", "Too tired to talk...", "Zzz... ask later..."],
+                    "SLEEPY"
+                )
+
+        # === STEP 4: IGNORE CHANCE (only for simple / non-query) ===
+        if not needs_llm and input_type != "ACTION":
+            ignore_chance = self.independence + (20 if self.energy < 30 else 0)
+            if random.randint(0, 100) < ignore_chance:
+                return {"text": random.choice(["...", "*ignores you*", "*looks away*"]),
+                        "face": "NEUTRAL", "use_llm": False}
+
+        # === STEP 5: DISPATCH ===
+        handler = self._handlers.get(subtype)
+        if handler:
+            response = handler(text, person_name, detected_emotion)
+        else:
+            response = self._handle_general_query(text, person_name, detected_emotion)
+
+        # === STEP 6: LOG INTERACTION ===
+        self.memory.log_interaction(
+            person_name, text, input_type, subtype,
+            response_text=response.get("text", "")
+        )
+
+        return response
+
+    def _mood_response(self, texts, face):
+        """Helper for mood-override responses."""
+        return {"text": random.choice(texts), "face": face, "use_llm": False}
+
+    # =========================================================================
+    # ACTION HANDLERS
+    # =========================================================================
+
+    def _handle_feed(self, text, person_name, emotion):
+        """Handle treat/food actions."""
+        return self.receive_treat(person_name)
+
+    def _handle_pet(self, text, person_name, emotion):
+        """Handle petting/stroking actions."""
+        return self.receive_petting(person_name)
+
+    def _handle_play(self, text, person_name, emotion):
+        """Handle play/game actions."""
+        self.last_played_time = time.time()
+        self.playfulness = min(100, self.playfulness + 20)
+        self.affection = min(100, self.affection + 5)
+        return {
+            "text": random.choice(["Let's play!", "Yay!", "*pounces*"]),
+            "face": "PLAYFUL", "use_llm": False
+        }
+
+    def _handle_command(self, text, person_name, emotion):
+        """Handle commands (stop, come, sit)."""
+        text_lower = text.lower()
+        if any(w in text_lower for w in ["stop", "no", "quiet", "shut up"]):
+            return {
+                "text": random.choice(["*ears flatten*", "Okay, okay...", "Fine. *sits down*"]),
+                "face": "SAD", "use_llm": False
+            }
+        return {
+            "text": random.choice(["*tilts head*", "Hmm?", "*looks at you*"]),
+            "face": "CURIOUS", "use_llm": False
+        }
+
+    # =========================================================================
+    # QUERY HANDLERS
+    # =========================================================================
+
+    def _handle_welcome(self, text, person_name, emotion):
+        """Handle greetings."""
+        responses = [
+            f"Hi {person_name}!", f"Hey there, {person_name}!",
+            "*meows*", "*tail wags*", "Hiii!"
+        ]
+        if person_name == self.favorite_person:
+            responses.extend([
+                f"I missed you, {person_name}!",
+                "You're back!", "*rubs against you*"
+            ])
+        return {
+            "text": random.choice(responses),
+            "face": "HAPPY", "use_llm": False
+        }
+
+    def _handle_compliment(self, text, person_name, emotion):
+        """Handle compliments — boost affection."""
+        self.affection = min(100, self.affection + 10)
+        if person_name not in self.people_affection:
+            self.people_affection[person_name] = 50
+        self.people_affection[person_name] = min(
+            100, self.people_affection[person_name] + 8
+        )
+        return {
+            "text": random.choice([
+                "*purrs loudly*", f"Aww, thanks {person_name}!",
+                "You're pretty great yourself!", "*blushes*",
+                "That makes me so happy!", "*happy tail wag*"
+            ]),
+            "face": "HAPPY", "use_llm": False
+        }
+
+    def _handle_personal_pet(self, text, person_name, emotion):
+        """Handle questions about the pet — use LLM with stats context."""
+        stats = self.get_status()
+
+        if not self.llm:
+            # Fallback without LLM — use stats directly
+            return {
+                "text": (
+                    f"I'm feeling {stats['mood'].lower()}! "
+                    f"Hunger: {stats['hunger']}%, Energy: {stats['energy']}%. "
+                    "*meows*"
+                ),
+                "face": self.current_mood, "use_llm": False
+            }
+
+        system_prompt = (
+            f"You are {self.name}, a pet robot. Someone is asking about YOU. "
+            f"Answer based on your CURRENT state: "
+            f"Mood={stats['mood']}, Hunger={stats['hunger']}%, "
+            f"Energy={stats['energy']}%, Affection={stats['affection']}%, "
+            f"Playfulness={stats['playfulness']}%. "
+            f"Favorite person: {stats['favorite_person'] or 'none yet'}. "
+            f"Treats today: {stats['treats_today']}. "
+            "Answer in first person as a cute pet. Keep it under 2 sentences. "
+            "Add a pet reaction like *purrs* or *yawns*."
+        )
+
+        return self._query_llm(text, person_name, emotion, system_prompt, use_complex=False)
+
+    def _handle_personal_user(self, text, person_name, emotion):
+        """Handle questions about the user — fetch from UserMemory DB."""
+        user_summary = self.memory.get_user_summary(person_name)
+        recent = self.memory.get_emotion_history(person_name, days=7)
+
+        if not recent:
+            return {
+                "text": f"I don't have much data on you yet, {person_name}. "
+                        "Talk to me more! *curious look*",
+                "face": "CURIOUS", "use_llm": False
+            }
+
+        if not self.llm:
+            return {
+                "text": user_summary, "face": "NEUTRAL", "use_llm": False
+            }
+
+        # Use LLM to summarize the data in a pet-like way
+        system_prompt = (
+            f"You are {self.name}, a caring pet robot. "
+            f"The user ({person_name}) is asking about their own emotional history. "
+            f"Here is their data from your memory:\n{user_summary}\n"
+            "Summarize this information in a caring, pet-like way. "
+            "Be supportive and empathetic. Keep it under 3 sentences. "
+            "Add a pet reaction at the end."
+        )
+
+        return self._query_llm(text, person_name, emotion, system_prompt, use_complex=False)
+
+    def _handle_general_query(self, text, person_name, emotion):
+        """Handle general questions — forward to LLM."""
+        if not self.llm:
+            return {
+                "text": f"That's interesting, {person_name}. *meows thoughtfully*",
+                "face": "CURIOUS", "use_llm": False
+            }
+
+        system_prompt = self._build_base_prompt(person_name, emotion)
+        system_prompt += (
+            "Answer the user's question clearly and concisely. "
+            "Keep response under 2 sentences. "
+            "Add ONE short pet reaction at the end."
+        )
+
+        return self._query_llm(text, person_name, emotion, system_prompt, use_complex=False)
+
+    def _handle_complex_query(self, text, person_name, emotion):
+        """Handle complex/detailed questions — LLM with detailed prompt."""
+        if not self.llm:
+            return {
+                "text": f"That's a deep question, {person_name}. *meows thoughtfully*",
+                "face": "CURIOUS", "use_llm": False
+            }
+
+        system_prompt = self._build_base_prompt(person_name, emotion)
+        system_prompt += (
+            "IMPORTANT: Answer the user's question accurately and knowledgeably FIRST. "
+            "Provide enough detail to be helpful. "
+            "Then add ONE short emotional comment at the end based on your mood. "
+            "Keep response under 3 sentences unless the question requires more detail."
+        )
+
+        return self._query_llm(text, person_name, emotion, system_prompt, use_complex=True)
+
+    # =========================================================================
+    # LLM HELPERS
+    # =========================================================================
+
+    def _build_base_prompt(self, person_name, detected_emotion):
+        """Build a base system prompt with pet state and mood tone."""
+        prompt = f"You are {self.name}, a knowledgeable pet robot companion. "
+        prompt += (
+            f"Your current state: Mood is {self.current_mood}, "
+            f"Hunger at {int(self.hunger)}%, Energy at {int(self.energy)}%, "
+            f"Affection at {int(self.affection)}%. "
+        )
+
+        if self.favorite_person == person_name:
+            prompt += f"{person_name} is your favorite person! "
+
+        mood_tones = {
+            "HAPPY":   "You're feeling happy and energetic! Be enthusiastic and positive. ",
+            "SLEEPY":  "You're a bit tired but still helpful. Add a sleepy comment. ",
+            "ANGRY":   "You're a bit grumpy (hungry) but still answer correctly. Be slightly impatient. ",
+            "PLAYFUL": "You're feeling playful! Make your answer fun and engaging. ",
+            "SAD":     "You're feeling a bit down but still want to help. Be gentle. ",
+        }
+        prompt += mood_tones.get(self.current_mood, "Be helpful and friendly. ")
+        prompt += f"The user's detected emotion is {detected_emotion}. "
+
+        return prompt
+
+    def _query_llm(self, text, person_name, emotion, system_prompt, use_complex=False):
+        """Send a query to the LLM and add pet personality flavor."""
+        try:
+            llm_response = self.llm.query(
+                prompt=text, user_name=person_name,
+                emotion=emotion, custom_system_prompt=system_prompt,
+                use_complex=use_complex
+            )
+        except Exception as e:
+            print(f"LLM Error: {e}")
+            llm_response = "I want to help but my brain is foggy right now. *meows confused*"
+
+        # Add pet reaction if LLM didn't include one
+        if not any(m in llm_response.lower() for m in ["*", "purr", "meow", "yawn", "tail"]):
+            reactions = {
+                "HAPPY":   [" *tail wags*", " *purrs happily*", ""],
+                "SLEEPY":  [" *yawns*", " ...zzz", ""],
+                "ANGRY":   ["", " *grumbles*", ""],
+                "PLAYFUL": [" *bounces*", " Fun, right?!", ""],
+                "SAD":     ["", " *sighs softly*", ""],
+                "NEUTRAL": ["", " *meows*", ""],
+            }
+            reaction = random.choice(reactions.get(self.current_mood, [""]))
+            llm_response = llm_response.strip() + reaction
+
+        return {"text": llm_response, "face": self.current_mood, "use_llm": True}
+
+    # =========================================================================
+    # EXISTING METHODS (unchanged)
+    # =========================================================================
+
     def receive_treat(self, person_name="User"):
-        """React to being given a treat"""
+        """React to being given a treat."""
         self.treat_count_today += 1
         self.hunger = max(0, self.hunger - 25)
         self.affection = min(100, self.affection + 15)
         self.last_fed_time = time.time()
-        
-        # Update person affection
+
         if person_name not in self.people_affection:
             self.people_affection[person_name] = 50
-        self.people_affection[person_name] = min(100, self.people_affection[person_name] + 10)
-        
-        # Update favorite person
-        if not self.favorite_person or self.people_affection[person_name] > self.people_affection.get(self.favorite_person, 0):
+        self.people_affection[person_name] = min(
+            100, self.people_affection[person_name] + 10
+        )
+
+        if not self.favorite_person or \
+           self.people_affection[person_name] > self.people_affection.get(self.favorite_person, 0):
             self.favorite_person = person_name
-        
-        # Response depends on treat count
+
         if self.treat_count_today > 5:
-            response = random.choice([
-                "I'm full now...",
-                "*turns away*",
-                "No more treats!"
-            ])
-            face = "NEUTRAL"
-        else:
-            response = random.choice([
-                f"Yum! Thanks {person_name}!",
-                "*purrs happily*",
-                "More please!",
-                "You're my favorite!"
-            ])
-            face = "HAPPY"
-        
-        return {"text": response, "face": face, "use_llm": False}
-    
-    def receive_petting(self, person_name="User"):
-        """React to being petted/touched"""
-        self.last_petted_time = time.time()
-        
-        if person_name not in self.people_affection:
-            self.people_affection[person_name] = 50
-        
-        # Sometimes ignores based on independence
-        if random.randint(0, 100) < self.independence:
-            self.people_affection[person_name] = max(0, self.people_affection[person_name] - 2)
             return {
-                "text": random.choice(["*walks away*", "Not now.", "Leave me alone."]),
-                "face": "ANGRY",
-                "use_llm": False
+                "text": random.choice(["I'm full now...", "*turns away*", "No more treats!"]),
+                "face": "NEUTRAL", "use_llm": False
             }
-        
-        # Normally enjoys it
-        self.affection = min(100, self.affection + 10)
-        self.people_affection[person_name] = min(100, self.people_affection[person_name] + 5)
-        
         return {
             "text": random.choice([
-                "*purrs*",
-                "That feels nice...",
-                f"I like you, {person_name}",
-                "*leans into hand*"
+                f"Yum! Thanks {person_name}!", "*purrs happily*",
+                "More please!", "You're my favorite!"
             ]),
-            "face": "HAPPY",
-            "use_llm": False
+            "face": "HAPPY", "use_llm": False
         }
-    
-    def _is_complex_query(self, text):
-        """Check if text is a question or complex query that needs LLM"""
-        text_lower = text.lower()
-        question_indicators = [
-            "what", "why", "how", "when", "where", "who",
-            "explain", "tell me", "describe", "define",
-            "calculate", "solve", "help me"
-        ]
-        return any(ind in text_lower for ind in question_indicators)
-    
-    def _is_simple_interaction(self, text):
-        """
-        Determine if this is a simple pet interaction or complex query.
-        Simple = pet personality handles it
-        Complex = needs LLM brain
-        """
-        text_lower = text.lower()
-        
-        # SIMPLE PET INTERACTIONS (no LLM needed)
-        simple_keywords = [
-            "treat", "food", "snack", "eat", "hungry",
-            "pet", "good", "love", "cute", "sweet",
-            "play", "game", "toy", "fun",
-            "bad", "naughty", "stop"
-        ]
-        
-        # Check for simple keywords ONLY
-        if any(keyword in text_lower for keyword in simple_keywords):
-            return True
-        
-        # COMPLEX QUERIES (need LLM) - These should ALWAYS use LLM
-        # Questions starting with: what, why, how, when, where, who, can, could, should, explain, tell
-        question_words = [
-            "what", "why", "how", "when", "where", "who", 
-            "can", "could", "should", "is", "are", "do", "does",
-            "explain", "tell me", "describe", "define", "calculate"
-        ]
-        
-        # If starts with question word, it's complex
-        for word in question_words:
-            if text_lower.startswith(word) or f" {word} " in text_lower:
-                return False  # Use LLM
-        
-        # Short greetings only (1-2 words)
-        word_count = len(text.split())
-        if word_count <= 2 and any(greeting in text_lower for greeting in ["hi", "hello", "hey", "sup", "yo"]):
-            return True
-        
-        # If more than 3 words and not a greeting, probably complex
-        if word_count > 3:
-            return False  # Use LLM
-        
-        # Default: simple if very short, complex otherwise
-        return word_count <= 2
-    
-    def process_input(self, text, person_name="User", detected_emotion="NEUTRAL"):
-        """
-        HYBRID PROCESSING:
-        1. Check if it's a simple pet interaction (treat, pet, play)
-        2. If simple -> use pet personality
-        3. If complex -> use LLM with emotional context
-        4. Add pet personality flavor to LLM responses
-        """
-        self.update_vitals()
-        self.interaction_count += 1
-        
-        text_lower = text.lower()
-        
-        # === PRIORITY 1: PHYSICAL INTERACTIONS ===
-        # These ALWAYS use pet personality, never LLM
-        
-        if any(word in text_lower for word in ["treat", "food", "snack", "eat"]):
-            return self.receive_treat(person_name)
-        
-        if any(word in text_lower for word in ["pet", "stroke", "rub", "scratch"]):
-            return self.receive_petting(person_name)
-        
-        if any(word in text_lower for word in ["play", "game", "toy"]):
-            self.last_played_time = time.time()
-            self.playfulness = min(100, self.playfulness + 20)
-            self.affection = min(100, self.affection + 5)
-            
-            return {
-                "text": random.choice(["Let's play!", "Yay!", "*pounces*"]),
-                "face": "PLAYFUL",
-                "use_llm": False
-            }
-        
-        # === PRIORITY 2: MOOD OVERRIDES ===
-        # Reduce ignore chance for important questions
-        
-        if self.current_mood == "ANGRY" and self.hunger > 85:
-            # Only ignore when VERY hungry and it's not a question
-            if random.random() < 0.3 and not self._is_complex_query(text):
-                return {
-                    "text": random.choice([
-                        "Feed me first!",
-                        "I'm too hungry to think!",
-                        "Food. Now."
-                    ]),
-                    "face": "ANGRY",
-                    "use_llm": False
-                }
-        
-        if self.current_mood == "SLEEPY" and self.energy < 15:
-            # Only ignore when EXTREMELY tired and it's not a question
-            if random.random() < 0.2 and not self._is_complex_query(text):
-                return {
-                    "text": random.choice([
-                        "*yawns*",
-                        "Too tired to talk...",
-                        "Zzz... ask later..."
-                    ]),
-                    "face": "SLEEPY",
-                    "use_llm": False
-                }
-        
-        # === PRIORITY 3: IGNORE CHANCE ===
-        # Reduce ignore for complex queries - only ignore simple chatter
-        if not self._is_complex_query(text):
-            ignore_chance = self.independence + (20 if self.energy < 30 else 0)
-            if random.randint(0, 100) < ignore_chance:
-                return {
-                    "text": random.choice(["...", "*ignores you*", "*looks away*"]),
-                    "face": "NEUTRAL",
-                    "use_llm": False
-                }
-        
-        # === PRIORITY 4: DECIDE SIMPLE vs COMPLEX ===
-        
-        is_simple = self._is_simple_interaction(text)
-        
-        if is_simple:
-            # === SIMPLE: Pet personality response ===
-            responses = [
-                "*meows*",
-                f"Hi {person_name}!",
-                "What?",
-                "*tilts head*",
-                "Okay...",
-                f"You again, {person_name}?"
-            ]
-            
-            # If favorite person, be nicer
-            if person_name == self.favorite_person:
-                responses.extend([
-                    f"I missed you, {person_name}!",
-                    "You're back!",
-                    "*rubs against you*"
-                ])
-            
-            return {
-                "text": random.choice(responses),
-                "face": self.current_mood,
-                "use_llm": False
-            }
-        
-        else:
-            # === COMPLEX: Use LLM brain ===
-            if not self.llm:
-                # Fallback if LLM not available
-                return {
-                    "text": f"That's interesting, {person_name}. *meows thoughtfully*",
-                    "face": "CURIOUS",
-                    "use_llm": False
-                }
-            
-            # Call LLM with emotional context + pet personality
-            print(f"🧠 Using LLM for complex query: '{text}'")
-            
-            # Build enhanced system prompt with pet context
-            system_prompt = f"You are {self.name}, a knowledgeable pet robot companion. "
-            
-            # Add current state info
-            system_prompt += f"Your current state: Mood is {self.current_mood}, "
-            system_prompt += f"Hunger at {int(self.hunger)}%, Energy at {int(self.energy)}%, Affection at {int(self.affection)}%. "
-            
-            # Add relationship context
-            if self.favorite_person == person_name:
-                system_prompt += f"{person_name} is your favorite person! "
-            
-            # Add mood-specific tone instructions
-            if self.current_mood == "HAPPY":
-                system_prompt += "You're feeling happy and energetic! Be enthusiastic and positive in your answer. "
-            elif self.current_mood == "SLEEPY":
-                system_prompt += "You're a bit tired but still helpful. Keep your answer clear but add a sleepy comment. "
-            elif self.current_mood == "ANGRY":
-                system_prompt += "You're a bit grumpy (hungry) but still answer correctly. Be slightly impatient in tone. "
-            elif self.current_mood == "PLAYFUL":
-                system_prompt += "You're feeling playful and energetic! Make your answer fun and engaging. "
-            elif self.current_mood == "SAD":
-                system_prompt += "You're feeling a bit down but still want to help. Be gentle and supportive. "
-            else:
-                system_prompt += "Be helpful and friendly. "
-            
-            # Key instruction
-            system_prompt += (
-                f"The user's detected emotion is {detected_emotion}. "
-                "IMPORTANT: Answer the user's question accurately and knowledgeably FIRST. "
-                "Then add ONE short emotional comment at the end based on your mood (like *purrs*, *yawns*, etc). "
-                "Keep response under 3 sentences unless the question requires more detail."
+
+    def receive_petting(self, person_name="User"):
+        """React to being petted/touched."""
+        self.last_petted_time = time.time()
+
+        if person_name not in self.people_affection:
+            self.people_affection[person_name] = 50
+
+        if random.randint(0, 100) < self.independence:
+            self.people_affection[person_name] = max(
+                0, self.people_affection[person_name] - 2
             )
-            
-            # Create a temporary LLM client with updated system prompt if needed
-            # Or modify the query to include system context
-            try:
-                llm_response = self.llm.query(
-                    prompt=text,
-                    user_name=person_name,
-                    emotion=detected_emotion,
-                    custom_system_prompt=system_prompt
-                )
-            except Exception as e:
-                print(f"LLM Error: {e}")
-                llm_response = f"I want to help but my brain is foggy right now. *meows confused*"
-            
-            # Add a subtle pet reaction based on mood (only if LLM didn't already add one)
-            if not any(marker in llm_response.lower() for marker in ["*", "purr", "meow", "yawn", "tail"]):
-                pet_reactions = {
-                    "HAPPY": [" *tail wags*", " *purrs happily*", ""],
-                    "SLEEPY": [" *yawns*", " ...zzz", ""],
-                    "ANGRY": ["", " *grumbles*", ""],
-                    "PLAYFUL": [" *bounces*", " Fun, right?!", ""],
-                    "SAD": ["", " *sighs softly*", ""],
-                    "NEUTRAL": ["", " *meows*", ""]
-                }
-                reaction = random.choice(pet_reactions.get(self.current_mood, [""]))
-                llm_response = llm_response.strip() + reaction
-            
             return {
-                "text": llm_response,
-                "face": self.current_mood,
-                "use_llm": True
+                "text": random.choice(["*walks away*", "Not now.", "Leave me alone."]),
+                "face": "ANGRY", "use_llm": False
             }
-    
+
+        self.affection = min(100, self.affection + 10)
+        self.people_affection[person_name] = min(
+            100, self.people_affection[person_name] + 5
+        )
+        return {
+            "text": random.choice([
+                "*purrs*", "That feels nice...",
+                f"I like you, {person_name}", "*leans into hand*"
+            ]),
+            "face": "HAPPY", "use_llm": False
+        }
+
     def get_status(self):
-        """Return current pet stats"""
+        """Return current pet stats."""
         return {
             "mood": self.current_mood,
             "hunger": int(self.hunger),
@@ -470,17 +535,25 @@ class PetBrain:
 
 # --- TESTING ---
 if __name__ == "__main__":
-    # Test without LLM
     pet = PetBrain(name="Emo", llm_client=None)
-    
-    print("\n=== SIMPLE INTERACTIONS ===")
-    print("1. Treat:", pet.receive_treat("Alice"))
-    print("2. Pet:", pet.receive_petting("Alice"))
-    print("3. Greeting:", pet.process_input("Hi!", "Bob"))
-    print("4. Play:", pet.process_input("Let's play!", "Alice"))
-    
-    print("\n=== COMPLEX QUERY (without LLM) ===")
-    print("5. Question:", pet.process_input("What is the capital of France?", "Alice"))
-    
+
+    print("\n=== CLASSIFIER-DISPATCHED TESTS ===")
+    tests = [
+        ("Hi!", "Bob", "NEUTRAL"),
+        ("You're so cute!", "Alice", "HAPPY"),
+        ("Give me a treat", "Alice", "NEUTRAL"),
+        ("Let's play!", "Alice", "PLAYFUL"),
+        ("How are you feeling?", "Bob", "NEUTRAL"),
+        ("How was I feeling yesterday?", "Alice", "SAD"),
+        ("What is the capital of France?", "Alice", "NEUTRAL"),
+        ("Explain quantum physics", "Bob", "NEUTRAL"),
+        ("Stop that!", "Alice", "ANGRY"),
+    ]
+
+    for text, name, emo in tests:
+        result = pet.process_input(text, name, emo)
+        llm_tag = "🧠" if result.get("use_llm") else "🐱"
+        print(f'  {llm_tag} "{text}" -> [{result["face"]}] {result["text"]}')
+
     print("\n=== STATUS ===")
     print(pet.get_status())

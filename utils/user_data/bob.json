@@ -1,0 +1,45 @@
+{
+  "name": "Bob",
+  "created_at": "2026-02-27T17:14:11.859650",
+  "emotion_log": [
+    {
+      "emotion": "NEUTRAL",
+      "context": "Hi!",
+      "timestamp": "2026-02-27T17:14:11.859655"
+    },
+    {
+      "emotion": "NEUTRAL",
+      "context": "How are you feeling?",
+      "timestamp": "2026-02-27T17:14:11.860417"
+    },
+    {
+      "emotion": "NEUTRAL",
+      "context": "Explain quantum physics",
+      "timestamp": "2026-02-27T17:14:11.860889"
+    }
+  ],
+  "interaction_log": [
+    {
+      "input": "Hi!",
+      "type": "QUERY",
+      "subtype": "WELCOME",
+      "response": "Hi Bob!",
+      "timestamp": "2026-02-27T17:14:11.859783"
+    },
+    {
+      "input": "How are you feeling?",
+      "type": "QUERY",
+      "subtype": "PERSONAL_PET",
+      "response": "I'm feeling neutral! Hunger: 25%, Energy: 79%. *meows*",
+      "timestamp": "2026-02-27T17:14:11.860501"
+    },
+    {
+      "input": "Explain quantum physics",
+      "type": "QUERY",
+      "subtype": "COMPLEX_QUERY",
+      "response": "That's a deep question, Bob. *meows thoughtfully*",
+      "timestamp": "2026-02-27T17:14:11.860967"
+    }
+  ],
+  "personal_notes": []
+}

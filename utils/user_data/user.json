@@ -1,0 +1,21 @@
+{
+  "name": "User",
+  "created_at": "2026-02-27T17:40:18.718274",
+  "emotion_log": [
+    {
+      "emotion": "PLAYFUL",
+      "context": "Let's play!",
+      "timestamp": "2026-02-27T17:40:18.718282"
+    }
+  ],
+  "interaction_log": [
+    {
+      "input": "Let's play!",
+      "type": "ACTION",
+      "subtype": "PLAY",
+      "response": "Yay!",
+      "timestamp": "2026-02-27T17:40:18.718534"
+    }
+  ],
+  "personal_notes": []
+}

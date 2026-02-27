@@ -8,7 +8,7 @@ import numpy as np
 import sounddevice as sd
 
 # --- IMPORTS ---
-from robot_face import CatEyes, WIDTH, HEIGHT, BG_COLOR
+from robot_face import CatEyes, IdleRainScene, WIDTH, HEIGHT, BG_COLOR
 from pet_brain import PetBrain
 from gesture_detector import GestureDetector
 
@@ -35,18 +35,32 @@ except ImportError as e:
     TTS_AVAILABLE = False
 
 # --- CONFIGURATION ---
-FPS = 30
+FPS = 120
 VOICE_LISTEN_DURATION = 4.0
 CLAP_THRESHOLD = 0.8
 SILENCE_THRESHOLD = 0.02
 AUTONOMOUS_CHECK_INTERVAL = 15  # Check for autonomous behavior every 15 sec
+INPUT_COOLDOWN_MS = 2500  # Minimum ms between processing inputs
+IDLE_THRESHOLD_SEC = 30   # Seconds of inactivity before idle animation starts
+
+# --- INPUT PRIORITY LEVELS ---
+# Lower number = higher priority
+PRIORITY_WAKE = 0      # Wake-up events (clap, PET while sleeping)
+PRIORITY_VOICE = 1     # Speech / queries
+PRIORITY_GESTURE = 2   # Hand gestures (treat, pet, play, peace)
 
 # --- GLOBAL STATE ---
-voice_queue = queue.Queue()
-gesture_queue = queue.Queue()
+event_queue = queue.PriorityQueue()
+event_counter = 0  # Tie-breaker for PriorityQueue ordering
 bot_mouth = None
 is_sleeping = True
 just_woke_up = False
+
+def put_event(priority, event_type, event_data):
+    """Thread-safe helper to push an event with priority."""
+    global event_counter
+    event_counter += 1
+    event_queue.put((priority, event_counter, event_type, event_data))
 
 # --- AUDIO WORKER ---
 def audio_listener_worker(mic_index):
@@ -100,7 +114,7 @@ def audio_listener_worker(mic_index):
                         print(f"👏 CLAP DETECTED! (Vol: {volume:.2f})")
                         is_sleeping = False
                         just_woke_up = True
-                        voice_queue.put(("WAKE_TRIGGER", "User", "NEUTRAL"))
+                        put_event(PRIORITY_WAKE, "WAKE", {"source": "clap"})
                 continue
             
             # Awake mode
@@ -113,11 +127,12 @@ def audio_listener_worker(mic_index):
                 if vol > SILENCE_THRESHOLD:
                     print(f"🎙️ Speech detected (vol={vol:.4f}), analyzing...")
                     text, name, emo, conf = bot_ears.analyze(audio)
-                    if text:
+                    if text and len(text.strip()) > 2:
                         print(f"📝 Transcribed: '{text}' | Speaker: {name} | Emotion: {emo}")
-                        voice_queue.put((text, name, emo))
+                        put_event(PRIORITY_VOICE, "VOICE", {"text": text, "name": name, "emotion": emo})
                     else:
-                        print(f"📝 Analysis returned empty text (noise?)")
+                        if text:
+                            print(f"📝 Ignored short/noise text: '{text}'")
             
             time.sleep(0.1)
             
@@ -145,7 +160,7 @@ if __name__ == "__main__":
     # Initialize LLM (optional but recommended)
     llm_client = None
     if LLM_AVAILABLE:
-        llm_client = LLMClient(host="http://127.0.0.1:1234")
+        llm_client = LLMClient(host="http://127.0.0.1:11434")
     
     # Initialize pet brain WITH LLM
     pet = PetBrain(name="Emo", llm_client=llm_client)
@@ -173,6 +188,7 @@ if __name__ == "__main__":
     
     # Initialize face
     cat = CatEyes(screen)
+    idle_scene = IdleRainScene(WIDTH, HEIGHT)
     running = True
     
     current_speaker = "System"
@@ -182,6 +198,10 @@ if __name__ == "__main__":
     last_autonomous_check = time.time()
     last_gesture = None
     gesture_cooldown = 0
+    last_input_time = 0  # Tracks when last input was processed
+    is_on_cooldown = False
+    last_activity_time = time.time()  # Tracks any user interaction for idle detection
+    is_idle = False
     
     print("\n--- PET ROBOT STARTED ---")
     print("Gestures: 👍=Treat, ✋=Pet, ☝️=Play")
@@ -205,8 +225,14 @@ if __name__ == "__main__":
                 last_gesture = current_gesture
                 gesture_cooldown = pygame.time.get_ticks() + 2000  # 2 sec cooldown
                 
-                # Queue gesture event
-                gesture_queue.put((current_gesture, gesture_info["hand_position"]))
+                # Wake-up gesture gets highest priority
+                if is_sleeping and current_gesture == "PET":
+                    put_event(PRIORITY_WAKE, "WAKE", {"source": "gesture"})
+                elif not is_sleeping:
+                    put_event(PRIORITY_GESTURE, "GESTURE", {
+                        "gesture": current_gesture,
+                        "hand_position": gesture_info["hand_position"]
+                    })
         
         # === AUTONOMOUS BEHAVIOR ===
         now = time.time()
@@ -219,20 +245,133 @@ if __name__ == "__main__":
                 current_face_override = autonomous["face"]
                 face_override_timer = pygame.time.get_ticks() + 4000
                 
+                # Trigger a thought bubble matching the autonomous action
+                action = autonomous.get("action", "IDLE")
+                thought_map = {
+                    "SLEEP":          "MOON",
+                    "DEMAND_FOOD":    "FISH",
+                    "SEEK_ATTENTION": "MUSIC",
+                    "PLAY":           "SUN",
+                    "IDLE":           None,  # Random pick below
+                }
+                thought = thought_map.get(action)
+                if thought is None:
+                    import random as _rnd
+                    thought = _rnd.choice(["STORM", "SUN", "MOON", "FISH", "MUSIC"])
+                cat.set_thought(thought, duration_ms=4000)
+                
                 if TTS_AVAILABLE and bot_mouth:
                     bot_mouth.say(current_response)
         
-        # === PROCESS GESTURE QUEUE ===
-        try:
-            gesture_type, hand_pos = gesture_queue.get_nowait()
+        # === PROCESS EVENT QUEUE (PRIORITY-BASED) ===
+        # Drain all pending events, keep only the highest-priority one
+        pending_events = []
+        while not event_queue.empty():
+            try:
+                pending_events.append(event_queue.get_nowait())
+            except queue.Empty:
+                break
+        
+        if pending_events:
+            # Sort by priority (already sorted from PriorityQueue, but be safe)
+            pending_events.sort(key=lambda e: (e[0], e[1]))
+            best_event = pending_events[0]  # Lowest priority number = highest importance
             
-            # Wake on petting gesture (open palm) while sleeping
-            if is_sleeping and gesture_type == "PET":
-                print("✋ PET GESTURE DETECTED — Waking up!")
+            priority, counter, event_type, event_data = best_event
+            
+            # --- COOLDOWN CHECK ---
+            # Wake events bypass cooldown; everything else must wait
+            now_ms = pygame.time.get_ticks()
+            if event_type != "WAKE" and (now_ms - last_input_time) < INPUT_COOLDOWN_MS:
+                is_on_cooldown = True
+                discarded_all = len(pending_events)
+                if discarded_all > 0:
+                    confused_msgs = [
+                        "Wait wait wait...",
+                        "Too much! *spiral eyes*",
+                        "One at a time!",
+                        "*overloaded*",
+                        "Slow down!",
+                        "*dizzy*",
+                    ]
+                    import random as _rnd
+                    current_response = _rnd.choice(confused_msgs)
+                    current_face_override = "CONFUSED"
+                    face_override_timer = now_ms + INPUT_COOLDOWN_MS
+                    print(f"⏳ Cooldown active — dropped {discarded_all} event(s)")
+                # Skip processing
+                pending_events = []
+            else:
+                is_on_cooldown = False
+        
+        if pending_events:
+            best_event = pending_events[0]
+            discarded = len(pending_events) - 1
+            priority, counter, event_type, event_data = best_event
+            
+            if discarded > 0:
+                print(f"🎯 Processing {event_type} (priority {priority}), discarded {discarded} lower-priority event(s)")
+            
+            # Mark input time for cooldown
+            last_input_time = pygame.time.get_ticks()
+            last_activity_time = time.time()
+            if is_idle:
+                is_idle = False
+                idle_scene.reset()
+            
+            # --- HANDLE WAKE EVENT ---
+            if event_type == "WAKE":
+                source = event_data.get("source", "unknown")
+                print(f"🔔 WAKE from {source}!")
                 is_sleeping = False
                 just_woke_up = True
-                voice_queue.put(("WAKE_TRIGGER", "User", "NEUTRAL"))
-            elif not is_sleeping:
+                current_response = "I'm awake! Who's there?"
+                current_face_override = "CURIOUS"
+                face_override_timer = pygame.time.get_ticks() + 3000
+                
+                if TTS_AVAILABLE and bot_mouth:
+                    bot_mouth.say(current_response)
+            
+            # --- HANDLE VOICE EVENT ---
+            elif event_type == "VOICE":
+                u_text = event_data["text"]
+                u_name = event_data["name"]
+                u_emo = event_data["emotion"]
+                
+                # First greeting after wake
+                if just_woke_up:
+                    current_response = f"Oh hi {u_name}! *stretches*"
+                    current_face_override = "HAPPY"
+                    face_override_timer = pygame.time.get_ticks() + 3000
+                    just_woke_up = False
+                    
+                    if TTS_AVAILABLE and bot_mouth:
+                        bot_mouth.say(current_response)
+                
+                # Normal interaction
+                else:
+                    print(f"\n[{u_name}] ({u_emo}): '{u_text}'")
+                    
+                    response = pet.process_input(u_text, u_name, u_emo)
+                    
+                    current_response = response["text"]
+                    current_speaker = "Emo"
+                    current_face_override = response["face"]
+                    face_override_timer = pygame.time.get_ticks() + 4000
+                    
+                    if response.get("use_llm", False):
+                        print(f"[Emo] (via LLM 🧠) {current_response}")
+                    else:
+                        print(f"[Emo] (pet personality 🐱) {current_response}")
+                    
+                    if TTS_AVAILABLE and bot_mouth:
+                        bot_mouth.say(current_response)
+            
+            # --- HANDLE GESTURE EVENT ---
+            elif event_type == "GESTURE":
+                gesture_type = event_data["gesture"]
+                hand_pos = event_data["hand_position"]
+                
                 response = None
                 if gesture_type == "TREAT":
                     response = pet.receive_treat("User")
@@ -253,62 +392,11 @@ if __name__ == "__main__":
                     current_face_override = response["face"]
                     face_override_timer = pygame.time.get_ticks() + 3000
                     
-                    # Point eyes at hand
                     cat.target_look_x = max(-1, min(1, (hand_pos[0] - 0.5) * 2.0))
                     cat.target_look_y = max(-1, min(1, (hand_pos[1] - 0.5) * 2.0))
                     
                     if TTS_AVAILABLE and bot_mouth:
                         bot_mouth.say(current_response)
-                    
-        except queue.Empty:
-            pass
-        
-        # === PROCESS VOICE QUEUE ===
-        try:
-            u_text, u_name, u_emo = voice_queue.get_nowait()
-            
-            # Wake trigger
-            if u_text == "WAKE_TRIGGER":
-                current_response = "I'm awake! Who's there?"
-                current_face_override = "CURIOUS"
-                face_override_timer = pygame.time.get_ticks() + 3000
-                
-                if TTS_AVAILABLE and bot_mouth:
-                    bot_mouth.say(current_response)
-            
-            # First greeting after wake
-            elif just_woke_up:
-                current_response = f"Oh hi {u_name}! *stretches*"
-                current_face_override = "HAPPY"
-                face_override_timer = pygame.time.get_ticks() + 3000
-                just_woke_up = False
-                
-                if TTS_AVAILABLE and bot_mouth:
-                    bot_mouth.say(current_response)
-            
-            # Normal interaction
-            else:
-                print(f"\n[{u_name}] ({u_emo}): '{u_text}'")
-                
-                # Pet brain decides: simple pet response OR complex LLM response
-                response = pet.process_input(u_text, u_name, u_emo)
-                
-                current_response = response["text"]
-                current_speaker = "Emo"
-                current_face_override = response["face"]
-                face_override_timer = pygame.time.get_ticks() + 4000
-                
-                # Log if LLM was used
-                if response.get("use_llm", False):
-                    print(f"[Emo] (via LLM 🧠) {current_response}")
-                else:
-                    print(f"[Emo] (pet personality 🐱) {current_response}")
-                
-                if TTS_AVAILABLE and bot_mouth:
-                    bot_mouth.say(current_response)
-                    
-        except queue.Empty:
-            pass
         
         # === FACE OVERRIDE TIMEOUT ===
         if current_face_override and pygame.time.get_ticks() > face_override_timer:
@@ -324,8 +412,17 @@ if __name__ == "__main__":
             # Use pet's natural mood
             cat.set_state(pet.current_mood)
         
+        # === IDLE DETECTION ===
+        if not is_sleeping and not current_face_override:
+            if time.time() - last_activity_time > IDLE_THRESHOLD_SEC:
+                is_idle = True
+        
         # === RENDER ===
-        screen.fill(BG_COLOR)
+        if is_idle:
+            idle_scene.update()
+            idle_scene.draw(screen)
+        else:
+            screen.fill(BG_COLOR)
         cat.update()
         
         # Bottom panel (dialogue)
@@ -372,12 +469,27 @@ if __name__ == "__main__":
                 running = False
             if event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_w:
-                    is_sleeping = False
-                    voice_queue.put(("WAKE_TRIGGER", "Admin", "NEUTRAL"))
+                    put_event(PRIORITY_WAKE, "WAKE", {"source": "keyboard"})
                 elif event.key == pygame.K_t:  # Manual treat
-                    gesture_queue.put(("TREAT", (0.5, 0.5)))
+                    put_event(PRIORITY_GESTURE, "GESTURE", {"gesture": "TREAT", "hand_position": (0.5, 0.5)})
                 elif event.key == pygame.K_p:  # Manual pet
-                    gesture_queue.put(("PET", (0.5, 0.5)))
+                    put_event(PRIORITY_GESTURE, "GESTURE", {"gesture": "PET", "hand_position": (0.5, 0.5)})
+                # --- THOUGHT BUBBLE TEST KEYS ---
+                elif event.key == pygame.K_1:
+                    cat.set_thought("STORM"); print("💭 Test: STORM")
+                elif event.key == pygame.K_2:
+                    cat.set_thought("SUN"); print("💭 Test: SUN")
+                elif event.key == pygame.K_3:
+                    cat.set_thought("MOON"); print("💭 Test: MOON")
+                elif event.key == pygame.K_4:
+                    cat.set_thought("FISH"); print("💭 Test: FISH")
+                elif event.key == pygame.K_5:
+                    cat.set_thought("MUSIC"); print("💭 Test: MUSIC")
+                elif event.key == pygame.K_i:
+                    is_idle = not is_idle
+                    if is_idle:
+                        idle_scene.reset()
+                    print(f"🌧️ Idle rain: {'ON' if is_idle else 'OFF'}")
         
         cv2.imshow("Robot Vision + Gestures", annotated_frame)
         clock.tick(FPS)
