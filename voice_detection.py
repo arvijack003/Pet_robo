@@ -6,6 +6,21 @@ import os
 import json
 import whisper
 import warnings
+
+# --- COMPATIBILITY PATCH ---
+# Fix: speechbrain passes deprecated 'use_auth_token' to huggingface_hub.
+# Newer huggingface_hub removed that param. This shim converts it to 'token'.
+import huggingface_hub
+_original_hf_hub_download = huggingface_hub.hf_hub_download
+
+def _patched_hf_hub_download(*args, **kwargs):
+    if 'use_auth_token' in kwargs:
+        kwargs['token'] = kwargs.pop('use_auth_token')
+    return _original_hf_hub_download(*args, **kwargs)
+
+huggingface_hub.hf_hub_download = _patched_hf_hub_download
+# --- END PATCH ---
+
 from speechbrain.inference.speaker import EncoderClassifier
 from transformers import pipeline
 from scipy.spatial.distance import cosine

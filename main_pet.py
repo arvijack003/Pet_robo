@@ -16,22 +16,22 @@ from gesture_detector import GestureDetector
 try:
     from voice_detection import VoiceSystem
     VOICE_AVAILABLE = True
-except ImportError:
-    print("⚠️ WARNING: voice_detection.py not found.")
+except ImportError as e:
+    print(f"⚠️ WARNING: voice_detection.py failed to load. REAL ERROR: {e}")
     VOICE_AVAILABLE = False
 
 try:
     from llm_handler import LLMClient
     LLM_AVAILABLE = True
-except ImportError:
-    print("⚠️ WARNING: llm_handler.py not found.")
+except ImportError as e:
+    print(f"⚠️ WARNING: llm_handler.py failed to load. REAL ERROR: {e}")
     LLM_AVAILABLE = False
 
 try:
     from speech_engine import SpeechEngine
     TTS_AVAILABLE = True
-except ImportError:
-    print("⚠️ WARNING: speech_engine.py not found.")
+except ImportError as e:
+    print(f"⚠️ WARNING: speech_engine.py failed to load. REAL ERROR: {e}")
     TTS_AVAILABLE = False
 
 # --- CONFIGURATION ---
@@ -52,6 +52,7 @@ just_woke_up = False
 def audio_listener_worker(mic_index):
     global is_sleeping, just_woke_up
     if not VOICE_AVAILABLE:
+        print("⚠️ VOICE_AVAILABLE is False — audio thread will NOT start.")
         return
     
     print(f">> Audio Thread Started on Device {mic_index}...")
@@ -59,8 +60,26 @@ def audio_listener_worker(mic_index):
     sd.default.device = (mic_index, None)
     sd.default.latency = 'high'
     
-    bot_ears = VoiceSystem()
+    try:
+        bot_ears = VoiceSystem()
+        print("✅ VoiceSystem initialized successfully.")
+    except Exception as e:
+        print(f"❌ FATAL: VoiceSystem failed to initialize: {e}")
+        print("   Audio thread is EXITING. Voice input will NOT work.")
+        return
     
+    # Quick mic test
+    try:
+        test_audio = sd.rec(int(0.3 * 16000), samplerate=16000, channels=1, dtype='float32')
+        sd.wait()
+        test_vol = np.linalg.norm(test_audio) * 10
+        print(f"🎤 Mic test — Volume: {test_vol:.4f} (threshold: clap={CLAP_THRESHOLD}, silence={SILENCE_THRESHOLD})")
+        if test_vol < 0.001:
+            print("⚠️ WARNING: Mic volume is near zero. Check mic permissions or device ID.")
+    except Exception as e:
+        print(f"❌ Mic test FAILED: {e}")
+    
+    loop_count = 0
     while True:
         try:
             # Pause if speaking
@@ -73,8 +92,12 @@ def audio_listener_worker(mic_index):
                 audio = bot_ears.listen(duration=0.5)
                 if audio is not None:
                     volume = np.linalg.norm(audio) * 10
+                    # Print volume periodically so user can confirm mic is working
+                    loop_count += 1
+                    if loop_count % 20 == 0:
+                        print(f"🔇 [Sleep] Listening... vol={volume:.4f} (need >{CLAP_THRESHOLD} to wake)")
                     if volume > CLAP_THRESHOLD:
-                        print(f"CLAP DETECTED! (Vol: {volume:.2f})")
+                        print(f"👏 CLAP DETECTED! (Vol: {volume:.2f})")
                         is_sleeping = False
                         just_woke_up = True
                         voice_queue.put(("WAKE_TRIGGER", "User", "NEUTRAL"))
@@ -84,15 +107,24 @@ def audio_listener_worker(mic_index):
             audio = bot_ears.listen(duration=VOICE_LISTEN_DURATION)
             if audio is not None:
                 vol = np.linalg.norm(audio) * 10
+                loop_count += 1
+                if loop_count % 5 == 0:
+                    print(f"🎙️ [Awake] Listening... vol={vol:.4f} (need >{SILENCE_THRESHOLD} to process)")
                 if vol > SILENCE_THRESHOLD:
+                    print(f"🎙️ Speech detected (vol={vol:.4f}), analyzing...")
                     text, name, emo, conf = bot_ears.analyze(audio)
                     if text:
+                        print(f"📝 Transcribed: '{text}' | Speaker: {name} | Emotion: {emo}")
                         voice_queue.put((text, name, emo))
+                    else:
+                        print(f"📝 Analysis returned empty text (noise?)")
             
             time.sleep(0.1)
             
         except Exception as e:
             print(f"Audio Loop Error: {e}")
+            import traceback
+            traceback.print_exc()
             time.sleep(1)
 
 # --- HELPER: MIC SELECTION ---
@@ -194,32 +226,39 @@ if __name__ == "__main__":
         try:
             gesture_type, hand_pos = gesture_queue.get_nowait()
             
-            response = None
-            if gesture_type == "TREAT":
-                response = pet.receive_treat("User")
-                print("👍 User gave treat!")
-            elif gesture_type == "PET":
-                response = pet.receive_petting("User")
-                print("✋ User is petting!")
-            elif gesture_type == "PLAY":
-                response = pet.process_input("Let's play!", "User", "PLAYFUL")
-                print("☝️ User wants to play!")
-            elif gesture_type == "PEACE":
-                response = pet.process_input("You're so cool!", "User", "HAPPY")
-                print("✌️ User made peace sign!")
-            
-            if response:
-                current_response = response["text"]
-                current_speaker = "Emo"
-                current_face_override = response["face"]
-                face_override_timer = pygame.time.get_ticks() + 3000
+            # Wake on petting gesture (open palm) while sleeping
+            if is_sleeping and gesture_type == "PET":
+                print("✋ PET GESTURE DETECTED — Waking up!")
+                is_sleeping = False
+                just_woke_up = True
+                voice_queue.put(("WAKE_TRIGGER", "User", "NEUTRAL"))
+            elif not is_sleeping:
+                response = None
+                if gesture_type == "TREAT":
+                    response = pet.receive_treat("User")
+                    print("👍 User gave treat!")
+                elif gesture_type == "PET":
+                    response = pet.receive_petting("User")
+                    print("✋ User is petting!")
+                elif gesture_type == "PLAY":
+                    response = pet.process_input("Let's play!", "User", "PLAYFUL")
+                    print("☝️ User wants to play!")
+                elif gesture_type == "PEACE":
+                    response = pet.process_input("You're so cool!", "User", "HAPPY")
+                    print("✌️ User made peace sign!")
                 
-                # Point eyes at hand
-                cat.target_look_x = max(-1, min(1, (hand_pos[0] - 0.5) * 2.0))
-                cat.target_look_y = max(-1, min(1, (hand_pos[1] - 0.5) * 2.0))
-                
-                if TTS_AVAILABLE and bot_mouth:
-                    bot_mouth.say(current_response)
+                if response:
+                    current_response = response["text"]
+                    current_speaker = "Emo"
+                    current_face_override = response["face"]
+                    face_override_timer = pygame.time.get_ticks() + 3000
+                    
+                    # Point eyes at hand
+                    cat.target_look_x = max(-1, min(1, (hand_pos[0] - 0.5) * 2.0))
+                    cat.target_look_y = max(-1, min(1, (hand_pos[1] - 0.5) * 2.0))
+                    
+                    if TTS_AVAILABLE and bot_mouth:
+                        bot_mouth.say(current_response)
                     
         except queue.Empty:
             pass

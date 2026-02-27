@@ -18,7 +18,7 @@ print("Loading Model... (This takes a moment)")
 # Use CPU to avoid VRAM conflicts if Robot is running
 classifier = EncoderClassifier.from_hparams(
     source="speechbrain/spkrec-ecapa-voxceleb",
-    run_opts={"device": "cpu"} 
+    run_opts={"device": "cpu"}
 )
 
 def enroll():
