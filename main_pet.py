@@ -8,7 +8,13 @@ import numpy as np
 import sounddevice as sd
 
 # --- IMPORTS ---
-from robot_face import CatEyes, IdleRainScene, WIDTH, HEIGHT, BG_COLOR
+from robot_face import CatEyes, IdleSceneManager
+from config import (
+    WIDTH, HEIGHT, BG_COLOR, FPS,
+    INPUT_COOLDOWN_MS, IDLE_THRESHOLD_SEC,
+    CLAP_THRESHOLD, SILENCE_THRESHOLD,
+    VOICE_LISTEN_DURATION, AUTONOMOUS_CHECK_INTERVAL,
+)
 from pet_brain import PetBrain
 from gesture_detector import GestureDetector
 
@@ -33,15 +39,6 @@ try:
 except ImportError as e:
     print(f"⚠️ WARNING: speech_engine.py failed to load. REAL ERROR: {e}")
     TTS_AVAILABLE = False
-
-# --- CONFIGURATION ---
-FPS = 120
-VOICE_LISTEN_DURATION = 4.0
-CLAP_THRESHOLD = 0.8
-SILENCE_THRESHOLD = 0.02
-AUTONOMOUS_CHECK_INTERVAL = 15  # Check for autonomous behavior every 15 sec
-INPUT_COOLDOWN_MS = 2500  # Minimum ms between processing inputs
-IDLE_THRESHOLD_SEC = 30   # Seconds of inactivity before idle animation starts
 
 # --- INPUT PRIORITY LEVELS ---
 # Lower number = higher priority
@@ -188,7 +185,7 @@ if __name__ == "__main__":
     
     # Initialize face
     cat = CatEyes(screen)
-    idle_scene = IdleRainScene(WIDTH, HEIGHT)
+    idle_scene = IdleSceneManager(WIDTH, HEIGHT)
     running = True
     
     current_speaker = "System"
@@ -421,8 +418,30 @@ if __name__ == "__main__":
         if is_idle:
             idle_scene.update()
             idle_scene.draw(screen)
+            # Apply scene's face reaction while idle
+            reaction = idle_scene.get_current_reaction()
+            cat.set_state(reaction['face'])
         else:
             screen.fill(BG_COLOR)
+        
+        # === IDLE ANIMATIONS BASED ON STATS ===
+        stats = pet.get_status()
+        if not is_sleeping and not current_face_override:
+            if stats['hunger'] > 70:
+                cat.set_idle_anim('DROOL')
+            elif stats['energy'] < 25:
+                cat.set_idle_anim('ZZZ')
+            elif stats['affection'] < 30:
+                cat.set_idle_anim('TEAR')
+            elif stats['playfulness'] > 70:
+                cat.set_idle_anim('SPARKLE')
+            elif is_idle:
+                cat.set_idle_anim('WANDER')
+            else:
+                cat.set_idle_anim(None)
+        else:
+            cat.set_idle_anim(None)
+        
         cat.update()
         
         # Bottom panel (dialogue)
@@ -489,7 +508,10 @@ if __name__ == "__main__":
                     is_idle = not is_idle
                     if is_idle:
                         idle_scene.reset()
-                    print(f"🌧️ Idle rain: {'ON' if is_idle else 'OFF'}")
+                    print(f"🌧️ Idle scene: {'ON' if is_idle else 'OFF'}")
+                elif event.key == pygame.K_n:
+                    idle_scene.next_scene()
+                    print(f"🎬 Scene: {idle_scene.get_current_name()}")
         
         cv2.imshow("Robot Vision + Gestures", annotated_frame)
         clock.tick(FPS)

@@ -11,6 +11,21 @@
       "emotion": "SLEEPY",
       "context": "I'm going to do a little bit of a good job. I'm going to do a little bit of a good job.",
       "timestamp": "2026-02-27T17:41:06.288906"
+    },
+    {
+      "emotion": "NEUTRAL",
+      "context": "\uc798 Belo\u9054",
+      "timestamp": "2026-02-28T23:35:39.387658"
+    },
+    {
+      "emotion": "NEUTRAL",
+      "context": "Nevertheless, all these Almighty heal will take you upon yourself.",
+      "timestamp": "2026-02-28T23:35:44.485444"
+    },
+    {
+      "emotion": "NEUTRAL",
+      "context": "What are you? What are you talking about? What are you talking about?",
+      "timestamp": "2026-02-28T23:36:06.262925"
     }
   ],
   "interaction_log": [
@@ -20,6 +35,27 @@
       "subtype": "WELCOME",
       "response": "Hiii!",
       "timestamp": "2026-02-27T17:22:04.781001"
+    },
+    {
+      "input": "\uc798 Belo\u9054",
+      "type": "QUERY",
+      "subtype": "GENERAL_QUERY",
+      "response": "I can't reach my brain. Is Ollama running? (ollama serve)",
+      "timestamp": "2026-02-28T23:35:39.389161"
+    },
+    {
+      "input": "Nevertheless, all these Almighty heal will take you upon yourself.",
+      "type": "QUERY",
+      "subtype": "COMPLEX_QUERY",
+      "response": "It seems like you're referring to something related to healing or possibly lyrics from a song or poem. Could you clarify what you mean by \"Almighty heal\"? This will help me assist you better! *meows*",
+      "timestamp": "2026-02-28T23:36:06.209719"
+    },
+    {
+      "input": "What are you? What are you talking about? What are you talking about?",
+      "type": "QUERY",
+      "subtype": "GENERAL_QUERY",
+      "response": "I am a pet robot companion, designed to be a friendly friend for your pets. I can help with tasks like feeding and interacting with your dog or cat. How can I assist you better?",
+      "timestamp": "2026-02-28T23:36:15.063719"
     }
   ],
   "personal_notes": []

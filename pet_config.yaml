@@ -1,0 +1,35 @@
+# ══════════════════════════════════════════════════════════════════════════════
+#  Pet Robot Configuration
+# ══════════════════════════════════════════════════════════════════════════════
+# Edit this file to change colors, display, and timing.
+# All RGB colors are [R, G, B] with values 0-255.
+
+display:
+  width: 800
+  height: 480
+  fps: 120
+  bg_color: [5, 0, 5]
+
+# --- Eye / Mouth Color Theme ---
+# Options to try:
+#   Red:    eye [220, 20, 20]   iris [80, 0, 0]     highlight [255, 150, 150]
+#   Purple: eye [180, 60, 255]  iris [70, 20, 120]   highlight [220, 170, 255]
+#   Cyan:   eye [0, 220, 220]   iris [0, 80, 80]     highlight [150, 255, 255]
+colors:
+  eye_color: [220, 20, 20]
+  pupil_color: [0, 0, 0]
+  iris_color: [80, 0, 0]
+  highlight_color: [255, 150, 150]
+
+# --- Idle Scene Settings ---
+idle:
+  threshold_sec: 30          # Seconds before idle animation starts
+  scene_cycle_sec: 30        # Seconds per scene before auto-cycling
+
+# --- Input Settings ---
+input:
+  cooldown_ms: 2500          # Minimum ms between processed inputs
+  clap_threshold: 0.8
+  silence_threshold: 0.02
+  voice_listen_duration: 4.0
+  autonomous_check_interval: 15

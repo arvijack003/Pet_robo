@@ -1,8 +1,0 @@
-speechbrain
-huggingface-hub
-mediapipe==0.10.9
-openai-whisper
-torch==2.8.0
-torchvision==0.23.0
-torchaudio==2.8.0
-requests

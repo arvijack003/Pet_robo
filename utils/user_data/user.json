@@ -6,6 +6,26 @@
       "emotion": "PLAYFUL",
       "context": "Let's play!",
       "timestamp": "2026-02-27T17:40:18.718282"
+    },
+    {
+      "emotion": "PLAYFUL",
+      "context": "Let's play!",
+      "timestamp": "2026-02-28T00:46:54.548474"
+    },
+    {
+      "emotion": "PLAYFUL",
+      "context": "Let's play!",
+      "timestamp": "2026-02-28T00:47:48.526191"
+    },
+    {
+      "emotion": "PLAYFUL",
+      "context": "Let's play!",
+      "timestamp": "2026-02-28T00:48:03.562181"
+    },
+    {
+      "emotion": "HAPPY",
+      "context": "You're so cool!",
+      "timestamp": "2026-02-28T00:48:11.526479"
     }
   ],
   "interaction_log": [
@@ -15,6 +35,34 @@
       "subtype": "PLAY",
       "response": "Yay!",
       "timestamp": "2026-02-27T17:40:18.718534"
+    },
+    {
+      "input": "Let's play!",
+      "type": "ACTION",
+      "subtype": "PLAY",
+      "response": "*pounces*",
+      "timestamp": "2026-02-28T00:46:54.548739"
+    },
+    {
+      "input": "Let's play!",
+      "type": "ACTION",
+      "subtype": "PLAY",
+      "response": "Let's play!",
+      "timestamp": "2026-02-28T00:47:48.526715"
+    },
+    {
+      "input": "Let's play!",
+      "type": "ACTION",
+      "subtype": "PLAY",
+      "response": "Let's play!",
+      "timestamp": "2026-02-28T00:48:03.562700"
+    },
+    {
+      "input": "You're so cool!",
+      "type": "QUERY",
+      "subtype": "COMPLIMENT",
+      "response": "Aww, thanks User!",
+      "timestamp": "2026-02-28T00:48:11.527006"
     }
   ],
   "personal_notes": []
