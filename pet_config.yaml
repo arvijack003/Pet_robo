@@ -9,6 +9,7 @@ display:
   height: 480
   fps: 120
   bg_color: [5, 0, 5]
+  face_style: "robo"   # Options: "cat", "robo", "anime", "cyber", "mech"
 
 # --- Eye / Mouth Color Theme ---
 # Options to try:

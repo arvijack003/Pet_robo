@@ -8,12 +8,13 @@ import numpy as np
 import sounddevice as sd
 
 # --- IMPORTS ---
-from robot_face import CatEyes, IdleSceneManager
+from robot_face import CatEyes, RoboEyes, AnimeEyes, CyberpunkEyes, MechEyes, IdleSceneManager
 from config import (
     WIDTH, HEIGHT, BG_COLOR, FPS,
     INPUT_COOLDOWN_MS, IDLE_THRESHOLD_SEC,
     CLAP_THRESHOLD, SILENCE_THRESHOLD,
     VOICE_LISTEN_DURATION, AUTONOMOUS_CHECK_INTERVAL,
+    FACE_STYLE,
 )
 from pet_brain import PetBrain
 from gesture_detector import GestureDetector
@@ -183,8 +184,11 @@ if __name__ == "__main__":
         t = threading.Thread(target=audio_listener_worker, args=(mic_idx,), daemon=True)
         t.start()
     
-    # Initialize face
-    cat = CatEyes(screen)
+    # Initialize face (choose style from config)
+    _FACE_MAP = {"cat": CatEyes, "robo": RoboEyes, "anime": AnimeEyes,
+                 "cyber": CyberpunkEyes, "mech": MechEyes}
+    FaceClass = _FACE_MAP.get(FACE_STYLE, CatEyes)
+    cat = FaceClass(screen)
     idle_scene = IdleSceneManager(WIDTH, HEIGHT)
     running = True
     

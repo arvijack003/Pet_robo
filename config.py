@@ -25,6 +25,7 @@ WIDTH = DISPLAY["width"]
 HEIGHT = DISPLAY["height"]
 FPS = DISPLAY["fps"]
 BG_COLOR = tuple(DISPLAY["bg_color"])
+FACE_STYLE = DISPLAY.get("face_style", "cat")
 
 # --- Colors ---
 COLORS = _cfg["colors"]
@@ -50,7 +51,7 @@ AUTONOMOUS_CHECK_INTERVAL = INPUT["autonomous_check_interval"]
 def reload():
     """Re-read config from disk (for live-tweaking)."""
     global _cfg
-    global WIDTH, HEIGHT, FPS, BG_COLOR
+    global WIDTH, HEIGHT, FPS, BG_COLOR, FACE_STYLE
     global EYE_COLOR, PUPIL_COLOR, IRIS_COLOR, HIGHLIGHT_COLOR
     global IDLE_THRESHOLD_SEC, IDLE_SCENE_CYCLE_SEC
     global INPUT_COOLDOWN_MS, CLAP_THRESHOLD, SILENCE_THRESHOLD
@@ -61,6 +62,7 @@ def reload():
     d = _cfg["display"]
     WIDTH, HEIGHT, FPS = d["width"], d["height"], d["fps"]
     BG_COLOR = tuple(d["bg_color"])
+    FACE_STYLE = d.get("face_style", "cat")
 
     c = _cfg["colors"]
     EYE_COLOR = tuple(c["eye_color"])
