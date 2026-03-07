@@ -141,6 +141,11 @@
       "emotion": "NEUTRAL",
       "context": "tell me about yourself",
       "timestamp": "2026-03-07T17:59:06.828874"
+    },
+    {
+      "emotion": "NEUTRAL",
+      "context": "hey emo",
+      "timestamp": "2026-03-07T18:08:58.188138"
     }
   ],
   "interaction_log": [
@@ -325,6 +330,13 @@
       "subtype": "PERSONAL_PET",
       "response": "I'm an adorable little robot named Emo who's always ready to purr and play! I live with my friendly companion, which is usually you, but we can transform into each other in moments. I have a playful heart that makes every day happy, so if you're looking for some lighthearted company, I'd love to join in.",
       "timestamp": "2026-03-07T17:59:07.286726"
+    },
+    {
+      "input": "hey emo",
+      "type": "QUERY",
+      "subtype": "WELCOME",
+      "response": "Hey there, User!",
+      "timestamp": "2026-03-07T18:08:58.188760"
     }
   ],
   "personal_notes": []

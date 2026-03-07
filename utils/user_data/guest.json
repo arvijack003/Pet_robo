@@ -121,6 +121,21 @@
       "emotion": "NEUTRAL",
       "context": "\ub410\uc9c0\ub9cc laughed,un Donald Trump \uc5ed\ud560\uc744 \uac00 forward",
       "timestamp": "2026-03-07T17:59:34.657268"
+    },
+    {
+      "emotion": "HAPPY",
+      "context": "\u3057\u304b\u3057\u305f\u3044\u624d\u3067\u3057\u305f\u3001\u3053\u308c\u304c bounty\u554f\u8a98\u306a\u306e\u3002",
+      "timestamp": "2026-03-07T18:08:50.435635"
+    },
+    {
+      "emotion": "HAPPY",
+      "context": "Thank you.",
+      "timestamp": "2026-03-07T18:09:16.423937"
+    },
+    {
+      "emotion": "SLEEPY",
+      "context": "Thank you.",
+      "timestamp": "2026-03-07T18:09:23.994616"
     }
   ],
   "interaction_log": [
@@ -256,6 +271,20 @@
       "subtype": "FEED",
       "response": "You're my favorite!",
       "timestamp": "2026-03-07T17:59:34.658471"
+    },
+    {
+      "input": "Thank you.",
+      "type": "QUERY",
+      "subtype": "WELCOME",
+      "response": "Hey there, Guest!",
+      "timestamp": "2026-03-07T18:09:16.424568"
+    },
+    {
+      "input": "Thank you.",
+      "type": "QUERY",
+      "subtype": "WELCOME",
+      "response": "*meows*",
+      "timestamp": "2026-03-07T18:09:23.995233"
     }
   ],
   "personal_notes": []

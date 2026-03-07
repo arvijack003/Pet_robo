@@ -131,6 +131,11 @@
       "emotion": "NEUTRAL",
       "context": "What is the capital of",
       "timestamp": "2026-03-04T00:42:50.133479"
+    },
+    {
+      "emotion": "HAPPY",
+      "context": "\uc57c\uc57c, \uadf8\ub7fc demand\u00e9",
+      "timestamp": "2026-03-07T18:08:54.798322"
     }
   ],
   "interaction_log": [
@@ -301,6 +306,13 @@
       "subtype": "COMPLEX_QUERY",
       "response": "The capital of France is **Paris**. It's a beautiful city known for its rich history and culture.\n\nEmotional Comment: *I hope you get to visit Paris someday!*",
       "timestamp": "2026-03-04T00:42:59.236287"
+    },
+    {
+      "input": "\uc57c\uc57c, \uadf8\ub7fc demand\u00e9",
+      "type": "ACTION",
+      "subtype": "COMMAND",
+      "response": "*looks at you*",
+      "timestamp": "2026-03-07T18:08:54.798780"
     }
   ],
   "personal_notes": []

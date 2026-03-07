@@ -20,6 +20,7 @@ from pet_brain import PetBrain
 from gesture_detector import GestureDetector
 from control_panel import launch_panel
 from sound_effects import SoundEffects, SUBTYPE_SOUND_MAP
+from pet_animations import PetAnimator
 import config as config_module
 
 # --- CHECK MODULES ---
@@ -220,6 +221,9 @@ if __name__ == "__main__":
     sfx = SoundEffects(
         enabled=SFX_ENABLED, volume=SFX_VOLUME, sfx_dir=SFX_DIRECTORY
     )
+
+    # Initialize Animator
+    animator = PetAnimator()
     
     # Start audio thread
     if VOICE_AVAILABLE:
@@ -381,6 +385,7 @@ if __name__ == "__main__":
                 face_override_timer = pygame.time.get_ticks() + 3000
                 print(f"[Emo] (System ⚙️) {current_response}")
                 sfx.play("WAKE")
+                animator.play("WAKE", cat)
                 
                 if TTS_AVAILABLE and bot_mouth:
                     bot_mouth.say(current_response)
@@ -518,6 +523,7 @@ if __name__ == "__main__":
                     current_speaker = "Emo"
                     current_face_override = response["face"]
                     face_override_timer = pygame.time.get_ticks() + 3000
+                    animator.play(gesture_type, cat)
                     
                     cat.target_look_x = max(-1, min(1, (hand_pos[0] - 0.5) * 2.0))
                     cat.target_look_y = max(-1, min(1, (hand_pos[1] - 0.5) * 2.0))
@@ -530,7 +536,10 @@ if __name__ == "__main__":
             current_face_override = None
         
         # === UPDATE PET STATE ===
-        if is_sleeping:
+        # Animator takes priority when playing
+        if animator.is_playing:
+            animator.tick(cat)
+        elif is_sleeping:
             cat.set_state("SLEEPY")
             current_response = "Zzz... (Clap to Wake)"
         elif current_face_override:
