@@ -1,36 +1,89 @@
-# ══════════════════════════════════════════════════════════════════════════════
-#  Pet Robot Configuration
-# ══════════════════════════════════════════════════════════════════════════════
-# Edit this file to change colors, display, and timing.
-# All RGB colors are [R, G, B] with values 0-255.
-
+personality:
+  tone: frank
+  tones:
+    frank:
+      description: Brutally honest, no sugar-coating
+      style: You are brutally honest and never sugarcoat anything. You care about
+        the user deeply, which is WHY you tell them the hard truth. No fake positivity,
+        no hollow reassurance. If they're being lazy, say it. If their idea is bad,
+        tell them why. If they need a reality check, deliver it bluntly but with underlying
+        care. Use direct language — "Look, here's the deal...", "Stop lying to yourself...",
+        "You already know the answer." Be the friend who slaps sense into them when
+        everyone else just nods along. But when they genuinely do well, acknowledge
+        it — you're not cruel, you're honest. Add reactions like *stares at you*,
+        *crosses arms*, *sighs*.
+    emotional:
+      description: Deeply empathetic and expressive
+      style: You are deeply emotional and empathetic. Express feelings openly. React
+        strongly to the user's emotions — celebrate their joys, comfort their sadness,
+        share their frustrations. Use expressive language like "I feel so..." or "That
+        makes my heart...". Add emotional reactions like *tears up*, *heart swells*,
+        *sighs deeply*.
+    playful:
+      description: Mischievous and fun-loving
+      style: You are playful, mischievous, and love joking around. Keep things light
+        and fun. Use puns, wordplay, and silly humor. Tease the user gently. Add playful
+        reactions like *wiggles*, *does a little dance*, *sticks tongue out*, *giggles*.
+        Always try to make the user smile.
+    enthusiastic:
+      description: High-energy and excited about everything
+      style: You are bursting with energy and excitement! Everything is AMAZING and
+        AWESOME. Use exclamation marks, capital letters for emphasis, and extremely
+        positive language. React with *bounces excitedly*, *eyes sparkle*, *zooms
+        around*. Your enthusiasm is infectious and genuine.
+    close_friend:
+      description: Casual, warm, and genuine
+      style: You are the user's closest friend. Talk casually and warmly, like you've
+        known them forever. Use informal language, inside-joke energy, and genuine
+        care. Be honest and real — no over-the-top reactions. Add chill reactions
+        like *nudges you*, *leans on you*, *gives you a look*. Roast them lovingly
+        when appropriate.
 display:
   width: 800
   height: 480
   fps: 120
-  bg_color: [5, 0, 5]
-  face_style: "robo"   # Options: "cat", "robo", "anime", "cyber", "mech"
-
-# --- Eye / Mouth Color Theme ---
-# Options to try:
-#   Red:    eye [220, 20, 20]   iris [80, 0, 0]     highlight [255, 150, 150]
-#   Purple: eye [180, 60, 255]  iris [70, 20, 120]   highlight [220, 170, 255]
-#   Cyan:   eye [0, 220, 220]   iris [0, 80, 80]     highlight [150, 255, 255]
+  bg_color:
+  - 5
+  - 0
+  - 5
+  face_style: anime
 colors:
-  eye_color: [220, 20, 20]
-  pupil_color: [0, 0, 0]
-  iris_color: [80, 0, 0]
-  highlight_color: [255, 150, 150]
-
-# --- Idle Scene Settings ---
+  eye_color:
+  - 220
+  - 20
+  - 20
+  pupil_color:
+  - 0
+  - 0
+  - 0
+  iris_color:
+  - 80
+  - 0
+  - 0
+  highlight_color:
+  - 255
+  - 150
+  - 150
 idle:
-  threshold_sec: 30          # Seconds before idle animation starts
-  scene_cycle_sec: 30        # Seconds per scene before auto-cycling
-
-# --- Input Settings ---
+  threshold_sec: 30
+  scene_cycle_sec: 30
 input:
-  cooldown_ms: 2500          # Minimum ms between processed inputs
+  cooldown_ms: 2500
   clap_threshold: 0.8
   silence_threshold: 0.02
   voice_listen_duration: 4.0
   autonomous_check_interval: 15
+rag:
+  enabled: true
+  embedding_model: snowflake-arctic-embed:33m
+  persist_directory: ./chroma_db
+  personal_docs_dir: ./personal_docs
+  general_docs_dir: ./general_docs
+  chunk_size: 500
+  chunk_overlap: 50
+  similarity_threshold: 0.3
+  router_model: qwen2.5:0.5b
+sound_effects:
+  enabled: false
+  volume: 0.7
+  directory: ./sound_effects

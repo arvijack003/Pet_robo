@@ -1,6 +1,10 @@
+import os
 import requests
 import json
+from dotenv import load_dotenv
 
+# Load environment variables
+load_dotenv()
 
 class LLMClient:
     """
@@ -9,11 +13,11 @@ class LLMClient:
     - Complex queries (detailed explanations, reasoning) → powerful large model
     """
 
-    def __init__(self, host="http://127.0.0.1:11434",
+    def __init__(self, host=None,
                  simple_model="qwen2.5:0.5b",
                  complex_model="deepseek-r1:14b"):
-        self.host = host
-        self.url = f"{host}/v1/chat/completions"
+        self.host = host or os.getenv("OLLAMA_HOST", "http://127.0.0.1:11434")
+        self.url = f"{self.host}/v1/chat/completions"
         self.headers = {"Content-Type": "application/json"}
         self.simple_model = simple_model
         self.complex_model = complex_model

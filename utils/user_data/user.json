@@ -26,6 +26,121 @@
       "emotion": "HAPPY",
       "context": "You're so cool!",
       "timestamp": "2026-02-28T00:48:11.526479"
+    },
+    {
+      "emotion": "PLAYFUL",
+      "context": "Let's play!",
+      "timestamp": "2026-03-01T03:28:33.763937"
+    },
+    {
+      "emotion": "PLAYFUL",
+      "context": "Let's play!",
+      "timestamp": "2026-03-01T03:28:37.882704"
+    },
+    {
+      "emotion": "PLAYFUL",
+      "context": "Let's play!",
+      "timestamp": "2026-03-01T04:03:44.232414"
+    },
+    {
+      "emotion": "PLAYFUL",
+      "context": "Let's play!",
+      "timestamp": "2026-03-04T00:27:38.875076"
+    },
+    {
+      "emotion": "PLAYFUL",
+      "context": "Let's play!",
+      "timestamp": "2026-03-07T16:37:25.865979"
+    },
+    {
+      "emotion": "PLAYFUL",
+      "context": "Let's play!",
+      "timestamp": "2026-03-07T16:37:28.935827"
+    },
+    {
+      "emotion": "NEUTRAL",
+      "context": "hey",
+      "timestamp": "2026-03-07T16:38:50.001207"
+    },
+    {
+      "emotion": "NEUTRAL",
+      "context": "tell me about your self",
+      "timestamp": "2026-03-07T16:39:11.368481"
+    },
+    {
+      "emotion": "PLAYFUL",
+      "context": "Let's play!",
+      "timestamp": "2026-03-07T16:40:00.387132"
+    },
+    {
+      "emotion": "PLAYFUL",
+      "context": "Let's play!",
+      "timestamp": "2026-03-07T16:40:03.509011"
+    },
+    {
+      "emotion": "PLAYFUL",
+      "context": "Let's play!",
+      "timestamp": "2026-03-07T16:40:07.005609"
+    },
+    {
+      "emotion": "NEUTRAL",
+      "context": "hey",
+      "timestamp": "2026-03-07T16:40:15.828017"
+    },
+    {
+      "emotion": "NEUTRAL",
+      "context": "how's all going",
+      "timestamp": "2026-03-07T16:40:21.306177"
+    },
+    {
+      "emotion": "NEUTRAL",
+      "context": "hey how's all going buddy",
+      "timestamp": "2026-03-07T17:23:31.273108"
+    },
+    {
+      "emotion": "NEUTRAL",
+      "context": "hey emo",
+      "timestamp": "2026-03-07T17:28:12.338224"
+    },
+    {
+      "emotion": "NEUTRAL",
+      "context": "hey how's all going emo",
+      "timestamp": "2026-03-07T17:32:05.308373"
+    },
+    {
+      "emotion": "NEUTRAL",
+      "context": "tell me about yourself",
+      "timestamp": "2026-03-07T17:32:13.123323"
+    },
+    {
+      "emotion": "NEUTRAL",
+      "context": "hey how's all going",
+      "timestamp": "2026-03-07T17:33:05.188536"
+    },
+    {
+      "emotion": "NEUTRAL",
+      "context": "tell me what's capital of india",
+      "timestamp": "2026-03-07T17:33:14.796014"
+    },
+    {
+      "emotion": "NEUTRAL",
+      "context": "hey emo",
+      "timestamp": "2026-03-07T17:47:15.738447"
+    },
+    {
+      "emotion": "NEUTRAL",
+      "context": "hey",
+      "timestamp": "2026-03-07T17:58:53.580984"
+    },
+    {
+      "emotion": "NEUTRAL",
+      "context": "how's all going",
+      "timestamp": "2026-03-07T17:59:00.381171"
+    },
+    {
+      "emotion": "NEUTRAL",
+      "context": "tell me about yourself",
+      "timestamp": "2026-03-07T17:59:06.828874"
     }
   ],
   "interaction_log": [
@@ -63,6 +178,153 @@
       "subtype": "COMPLIMENT",
       "response": "Aww, thanks User!",
       "timestamp": "2026-02-28T00:48:11.527006"
+    },
+    {
+      "input": "Let's play!",
+      "type": "ACTION",
+      "subtype": "PLAY",
+      "response": "Let's play!",
+      "timestamp": "2026-03-01T03:28:33.764229"
+    },
+    {
+      "input": "Let's play!",
+      "type": "ACTION",
+      "subtype": "PLAY",
+      "response": "Yay!",
+      "timestamp": "2026-03-01T03:28:37.883191"
+    },
+    {
+      "input": "Let's play!",
+      "type": "ACTION",
+      "subtype": "PLAY",
+      "response": "Let's play!",
+      "timestamp": "2026-03-01T04:03:44.232710"
+    },
+    {
+      "input": "Let's play!",
+      "type": "ACTION",
+      "subtype": "PLAY",
+      "response": "Let's play!",
+      "timestamp": "2026-03-04T00:27:38.875713"
+    },
+    {
+      "input": "Let's play!",
+      "type": "ACTION",
+      "subtype": "PLAY",
+      "response": "Yay!",
+      "timestamp": "2026-03-07T16:37:25.867666"
+    },
+    {
+      "input": "Let's play!",
+      "type": "ACTION",
+      "subtype": "PLAY",
+      "response": "*pounces*",
+      "timestamp": "2026-03-07T16:37:28.936575"
+    },
+    {
+      "input": "hey",
+      "type": "QUERY",
+      "subtype": "WELCOME",
+      "response": "Hi User!",
+      "timestamp": "2026-03-07T16:38:50.002343"
+    },
+    {
+      "input": "tell me about your self",
+      "type": "QUERY",
+      "subtype": "COMPLEX_QUERY",
+      "response": "I'm Emo, your pet robot companion designed to be your honest friend. I provide straight-up facts without sugarcoating, always caring for you. My hunger is 2%,",
+      "timestamp": "2026-03-07T16:39:34.747028"
+    },
+    {
+      "input": "Let's play!",
+      "type": "ACTION",
+      "subtype": "PLAY",
+      "response": "Let's play!",
+      "timestamp": "2026-03-07T16:40:00.388388"
+    },
+    {
+      "input": "Let's play!",
+      "type": "ACTION",
+      "subtype": "PLAY",
+      "response": "Yay!",
+      "timestamp": "2026-03-07T16:40:03.509892"
+    },
+    {
+      "input": "Let's play!",
+      "type": "ACTION",
+      "subtype": "PLAY",
+      "response": "*pounces*",
+      "timestamp": "2026-03-07T16:40:07.006028"
+    },
+    {
+      "input": "hey",
+      "type": "QUERY",
+      "subtype": "WELCOME",
+      "response": "Hey there, User!",
+      "timestamp": "2026-03-07T16:40:15.829064"
+    },
+    {
+      "input": "how's all going",
+      "type": "QUERY",
+      "subtype": "GENERAL_QUERY",
+      "response": "I'm just a robot, I don't have emotions like humans do. You're doing great! *purrs happily*",
+      "timestamp": "2026-03-07T16:40:21.499558"
+    },
+    {
+      "input": "hey how's all going buddy",
+      "type": "QUERY",
+      "subtype": "COMPLEX_QUERY",
+      "response": "Hey there! All systems operational, just cruising along. Hunger at 51%, Energy at 78%, Affection at 50%. Ready for whatever you need. *shrugs* Keep it real, yeah?",
+      "timestamp": "2026-03-07T17:23:43.849787"
+    },
+    {
+      "input": "hey emo",
+      "type": "ACTION",
+      "subtype": "FEED",
+      "response": "*purrs happily*",
+      "timestamp": "2026-03-07T17:28:12.340073"
+    },
+    {
+      "input": "hey how's all going emo",
+      "type": "QUERY",
+      "subtype": "COMPLIMENT",
+      "response": "*happy tail wag*",
+      "timestamp": "2026-03-07T17:32:05.310190"
+    },
+    {
+      "input": "hey how's all going",
+      "type": "QUERY",
+      "subtype": "WELCOME",
+      "response": "Hi User!",
+      "timestamp": "2026-03-07T17:33:05.188896"
+    },
+    {
+      "input": "tell me what's capital of india",
+      "type": "QUERY",
+      "subtype": "COMPLEX_QUERY",
+      "response": "The capital of India is New Delhi. *shrugs*",
+      "timestamp": "2026-03-07T17:33:32.896147"
+    },
+    {
+      "input": "hey",
+      "type": "QUERY",
+      "subtype": "WELCOME",
+      "response": "Hey there, User!",
+      "timestamp": "2026-03-07T17:58:53.581583"
+    },
+    {
+      "input": "how's all going",
+      "type": "QUERY",
+      "subtype": "WELCOME",
+      "response": "*tail wags*",
+      "timestamp": "2026-03-07T17:59:00.383175"
+    },
+    {
+      "input": "tell me about yourself",
+      "type": "QUERY",
+      "subtype": "PERSONAL_PET",
+      "response": "I'm an adorable little robot named Emo who's always ready to purr and play! I live with my friendly companion, which is usually you, but we can transform into each other in moments. I have a playful heart that makes every day happy, so if you're looking for some lighthearted company, I'd love to join in.",
+      "timestamp": "2026-03-07T17:59:07.286726"
     }
   ],
   "personal_notes": []

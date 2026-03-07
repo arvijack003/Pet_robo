@@ -1,16 +1,8 @@
-# import torch
-# import torchaudio
-# import sounddevice as sd
-# import numpy as np
-# import random
-# import librosa
-# import os
-# import json
-# import re
-# from pyannote.audio import Pipeline
-# from speechbrain.inference.speaker import EncoderClassifier
-# from scipy.spatial.distance import cosine
-# from scipy.io.wavfile import write
+import os
+from dotenv import load_dotenv
+
+# Load environment variables
+load_dotenv()
 
 # # --- CONFIGURATION & SETUP ---
 # device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -215,7 +207,7 @@
 
 #         # Try Diarization first
 #         try:
-#             HF_TOKEN = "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" 
+#             HF_TOKEN = os.getenv("HF_TOKEN") 
 #             diarization_pipeline = Pipeline.from_pretrained(
 #                 "pyannote/speaker-diarization-3.1",
 #                 use_auth_token=HF_TOKEN
@@ -378,7 +370,8 @@ print("Loading Emotion Recognition Model...")
 emotion_classifier = pipeline(
     "audio-classification", 
     model="superb/wav2vec2-base-superb-er",
-    device=0 if torch.cuda.is_available() else -1
+    device=0 if torch.cuda.is_available() else -1,
+    token=os.getenv("HF_TOKEN")
 )
 
 # Map abbreviated labels to full text
@@ -562,7 +555,7 @@ def verify_and_analyze():
     try:
         # --- 1. SPEAKER IDENTIFICATION ---
         try:
-            HF_TOKEN = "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" 
+            HF_TOKEN = os.getenv("HF_TOKEN") 
             diarization_pipeline = Pipeline.from_pretrained(
                 "pyannote/speaker-diarization-3.1",
                 use_auth_token=HF_TOKEN

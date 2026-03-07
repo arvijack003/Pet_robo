@@ -3,7 +3,7 @@ import random
 import json
 from datetime import datetime, timedelta
 
-from input_classifier import InputClassifier
+from query_router import QueryRouter
 from user_memory import UserMemory
 
 
@@ -19,9 +19,29 @@ class PetBrain:
         self.name = name
         self.llm = llm_client
 
-        # --- CLASSIFIER & MEMORY ---
-        self.classifier = InputClassifier()
+        # --- ROUTER & MEMORY ---
+        from config import (RAG_ENABLED, RAG_EMBEDDING_MODEL, RAG_PERSIST_DIR,
+                            RAG_SIMILARITY_THRESHOLD, RAG_ROUTER_MODEL)
+        self.router = QueryRouter(
+            router_model=RAG_ROUTER_MODEL
+        )
         self.memory = UserMemory()
+
+        # --- RAG SERVICE (lazy init) ---
+        self.rag = None
+        self.rag_enabled = RAG_ENABLED
+        if RAG_ENABLED:
+            try:
+                from rag_service import RAGService
+                self.rag = RAGService(
+                    persist_directory=RAG_PERSIST_DIR,
+                    embedding_model=RAG_EMBEDDING_MODEL,
+                    similarity_threshold=RAG_SIMILARITY_THRESHOLD
+                )
+                print(f"   ✅ RAG Service connected")
+            except Exception as e:
+                print(f"   ⚠️  RAG Service unavailable: {e}")
+                self.rag = None
 
         # --- VITAL STATS (0-100) ---
         self.hunger = 50
@@ -66,7 +86,7 @@ class PetBrain:
             "COMPLEX_QUERY":  self._handle_complex_query,
         }
 
-        print(f"🐱 {self.name} initialized with classifier brain!")
+        print(f"🐱 {self.name} initialized with LLM query router!")
         print(f"   Personality: Grumpy={self.grumpiness}, Independent={self.independence}")
         if self.llm:
             print(f"   ✅ LLM connected for intelligent conversations")
@@ -171,68 +191,113 @@ class PetBrain:
     # MAIN INPUT PROCESSOR (CLASSIFIER-DISPATCHED)
     # =========================================================================
 
-    def process_input(self, text, person_name="User", detected_emotion="NEUTRAL"):
+    def process_input(self, text, person_name="User", detected_emotion="NEUTRAL",
+                       from_text_chat=False):
         """
-        Classify input, then dispatch to the appropriate handler.
+        Route input via LLM QueryRouter, then dispatch to handler.
 
         Flow:
-        1. Classify text → type + subtype
-        2. Check mood overrides (hungry/sleepy may refuse)
-        3. Dispatch to handler function
-        4. Log emotion + interaction to UserMemory
+        1. QueryRouter.route(text) → type, subtype, rag decision
+        2. Check mood overrides
+        3. If RAG needed → search collection(s) for context
+        4. Dispatch to handler function
+        5. Log to UserMemory
         """
         self.update_vitals()
         self.interaction_count += 1
 
-        # === STEP 1: CLASSIFY ===
-        classification = self.classifier.classify(text)
+        # === STEP 1: ROUTE (LLM-powered) ===
+        classification = self.router.route(text)
         input_type = classification["type"]
         subtype = classification["subtype"]
+        rag_decision = classification.get("rag", "NONE")
+        method = classification.get("method", "?")
 
-        print(f"🏷️  Classified: {input_type}/{subtype} (conf={classification['confidence']:.2f})")
+        print(f"🏷️  Routed [{method}]: {input_type}/{subtype} "
+              f"rag={rag_decision} (conf={classification['confidence']:.2f})")
 
         # === STEP 2: LOG EMOTION ===
         self.memory.log_emotion(person_name, detected_emotion, context=text)
 
-        # === STEP 3: MOOD OVERRIDES ===
-        # Only block non-query inputs when in extreme states
+        # === STEP 3: MOOD OVERRIDES (skip for text chat) ===
         needs_llm = subtype in ("GENERAL_QUERY", "COMPLEX_QUERY", "PERSONAL_PET")
 
-        if self.current_mood == "ANGRY" and self.hunger > 85:
-            if random.random() < 0.3 and not needs_llm:
-                return self._mood_response(
-                    ["Feed me first!", "I'm too hungry to think!", "Food. Now."],
-                    "ANGRY"
-                )
+        if not from_text_chat:
+            if self.current_mood == "ANGRY" and self.hunger > 85:
+                if random.random() < 0.3 and not needs_llm:
+                    return self._mood_response(
+                        ["Feed me first!", "I'm too hungry to think!", "Food. Now."],
+                        "ANGRY"
+                    )
 
-        if self.current_mood == "SLEEPY" and self.energy < 15:
-            if random.random() < 0.2 and not needs_llm:
-                return self._mood_response(
-                    ["*yawns*", "Too tired to talk...", "Zzz... ask later..."],
-                    "SLEEPY"
-                )
+            if self.current_mood == "SLEEPY" and self.energy < 15:
+                if random.random() < 0.2 and not needs_llm:
+                    return self._mood_response(
+                        ["*yawns*", "Too tired to talk...", "Zzz... ask later..."],
+                        "SLEEPY"
+                    )
 
-        # === STEP 4: IGNORE CHANCE (only for simple / non-query) ===
-        if not needs_llm and input_type != "ACTION":
+        # === STEP 4: IGNORE CHANCE (skip for text chat) ===
+        if not from_text_chat and not needs_llm and input_type != "ACTION":
             ignore_chance = self.independence + (20 if self.energy < 30 else 0)
             if random.randint(0, 100) < ignore_chance:
                 return {"text": random.choice(["...", "*ignores you*", "*looks away*"]),
                         "face": "NEUTRAL", "use_llm": False}
 
-        # === STEP 5: DISPATCH ===
+        # === STEP 5: RAG CONTEXT (if needed) ===
+        rag_context = ""
+        if rag_decision != "NONE" and self.rag:
+            rag_context = self._fetch_rag_context(text, rag_decision)
+
+        # === STEP 6: DISPATCH ===
         handler = self._handlers.get(subtype)
         if handler:
-            response = handler(text, person_name, detected_emotion)
+            response = handler(text, person_name, detected_emotion,
+                               rag_context=rag_context)
         else:
-            response = self._handle_general_query(text, person_name, detected_emotion)
+            response = self._handle_general_query(
+                text, person_name, detected_emotion,
+                rag_context=rag_context
+            )
 
-        # === STEP 6: LOG INTERACTION ===
+        # === STEP 7: LOG INTERACTION ===
         self.memory.log_interaction(
             person_name, text, input_type, subtype,
             response_text=response.get("text", "")
         )
 
         return response
+
+    def _fetch_rag_context(self, query: str, rag_decision: str) -> str:
+        """Search RAG collections based on the router's decision."""
+        if not self.rag:
+            return ""
+
+        results = []
+        try:
+            if rag_decision == "PERSONAL":
+                results = self.rag.search(query, collection="personal")
+            elif rag_decision == "GENERAL":
+                results = self.rag.search(query, collection="general")
+            elif rag_decision == "BOTH":
+                results = self.rag.search_all(query)
+        except Exception as e:
+            print(f"[RAG] Search error: {e}")
+            return ""
+
+        if not results:
+            return ""
+
+        # Format context for LLM
+        context_parts = []
+        for r in results:
+            source = r.get("source", "unknown")
+            col = r.get("collection", "")
+            context_parts.append(f"[{col}/{source}]: {r['text']}")
+
+        context = "\n".join(context_parts)
+        print(f"[RAG] Found {len(results)} relevant chunks for context")
+        return context
 
     def _mood_response(self, texts, face):
         """Helper for mood-override responses."""
@@ -242,15 +307,15 @@ class PetBrain:
     # ACTION HANDLERS
     # =========================================================================
 
-    def _handle_feed(self, text, person_name, emotion):
+    def _handle_feed(self, text, person_name, emotion, **kwargs):
         """Handle treat/food actions."""
         return self.receive_treat(person_name)
 
-    def _handle_pet(self, text, person_name, emotion):
+    def _handle_pet(self, text, person_name, emotion, **kwargs):
         """Handle petting/stroking actions."""
         return self.receive_petting(person_name)
 
-    def _handle_play(self, text, person_name, emotion):
+    def _handle_play(self, text, person_name, emotion, **kwargs):
         """Handle play/game actions."""
         self.last_played_time = time.time()
         self.playfulness = min(100, self.playfulness + 20)
@@ -260,7 +325,7 @@ class PetBrain:
             "face": "PLAYFUL", "use_llm": False
         }
 
-    def _handle_command(self, text, person_name, emotion):
+    def _handle_command(self, text, person_name, emotion, **kwargs):
         """Handle commands (stop, come, sit)."""
         text_lower = text.lower()
         if any(w in text_lower for w in ["stop", "no", "quiet", "shut up"]):
@@ -277,7 +342,7 @@ class PetBrain:
     # QUERY HANDLERS
     # =========================================================================
 
-    def _handle_welcome(self, text, person_name, emotion):
+    def _handle_welcome(self, text, person_name, emotion, **kwargs):
         """Handle greetings."""
         responses = [
             f"Hi {person_name}!", f"Hey there, {person_name}!",
@@ -293,7 +358,7 @@ class PetBrain:
             "face": "HAPPY", "use_llm": False
         }
 
-    def _handle_compliment(self, text, person_name, emotion):
+    def _handle_compliment(self, text, person_name, emotion, **kwargs):
         """Handle compliments — boost affection."""
         self.affection = min(100, self.affection + 10)
         if person_name not in self.people_affection:
@@ -310,12 +375,11 @@ class PetBrain:
             "face": "HAPPY", "use_llm": False
         }
 
-    def _handle_personal_pet(self, text, person_name, emotion):
+    def _handle_personal_pet(self, text, person_name, emotion, **kwargs):
         """Handle questions about the pet — use LLM with stats context."""
         stats = self.get_status()
 
         if not self.llm:
-            # Fallback without LLM — use stats directly
             return {
                 "text": (
                     f"I'm feeling {stats['mood'].lower()}! "
@@ -339,7 +403,7 @@ class PetBrain:
 
         return self._query_llm(text, person_name, emotion, system_prompt, use_complex=False)
 
-    def _handle_personal_user(self, text, person_name, emotion):
+    def _handle_personal_user(self, text, person_name, emotion, **kwargs):
         """Handle questions about the user — fetch from UserMemory DB."""
         user_summary = self.memory.get_user_summary(person_name)
         recent = self.memory.get_emotion_history(person_name, days=7)
@@ -356,7 +420,6 @@ class PetBrain:
                 "text": user_summary, "face": "NEUTRAL", "use_llm": False
             }
 
-        # Use LLM to summarize the data in a pet-like way
         system_prompt = (
             f"You are {self.name}, a caring pet robot. "
             f"The user ({person_name}) is asking about their own emotional history. "
@@ -368,8 +431,9 @@ class PetBrain:
 
         return self._query_llm(text, person_name, emotion, system_prompt, use_complex=False)
 
-    def _handle_general_query(self, text, person_name, emotion):
-        """Handle general questions — forward to LLM."""
+    def _handle_general_query(self, text, person_name, emotion,
+                              rag_context="", **kwargs):
+        """Handle general questions — forward to LLM with optional RAG context."""
         if not self.llm:
             return {
                 "text": f"That's interesting, {person_name}. *meows thoughtfully*",
@@ -377,6 +441,14 @@ class PetBrain:
             }
 
         system_prompt = self._build_base_prompt(person_name, emotion)
+
+        if rag_context:
+            system_prompt += (
+                "\n\nRelevant context from documents:\n"
+                f"{rag_context}\n\n"
+                "Use this context to answer the user's question if relevant. "
+            )
+
         system_prompt += (
             "Answer the user's question clearly and concisely. "
             "Keep response under 2 sentences. "
@@ -385,8 +457,9 @@ class PetBrain:
 
         return self._query_llm(text, person_name, emotion, system_prompt, use_complex=False)
 
-    def _handle_complex_query(self, text, person_name, emotion):
-        """Handle complex/detailed questions — LLM with detailed prompt."""
+    def _handle_complex_query(self, text, person_name, emotion,
+                               rag_context="", **kwargs):
+        """Handle complex/detailed questions — LLM with optional RAG context."""
         if not self.llm:
             return {
                 "text": f"That's a deep question, {person_name}. *meows thoughtfully*",
@@ -394,6 +467,15 @@ class PetBrain:
             }
 
         system_prompt = self._build_base_prompt(person_name, emotion)
+
+        if rag_context:
+            system_prompt += (
+                "\n\nRelevant context from documents:\n"
+                f"{rag_context}\n\n"
+                "Use this context to answer accurately. "
+                "Cite the source if possible. "
+            )
+
         system_prompt += (
             "IMPORTANT: Answer the user's question accurately and knowledgeably FIRST. "
             "Provide enough detail to be helpful. "
@@ -401,7 +483,7 @@ class PetBrain:
             "Keep response under 3 sentences unless the question requires more detail."
         )
 
-        return self._query_llm(text, person_name, emotion, system_prompt, use_complex=True)
+        return self._query_llm(text, person_name, emotion, system_prompt, use_complex=False)
 
     # =========================================================================
     # LLM HELPERS
@@ -409,7 +491,13 @@ class PetBrain:
 
     def _build_base_prompt(self, person_name, detected_emotion):
         """Build a base system prompt with pet state and mood tone."""
+        from config import PERSONALITY_TONE, PERSONALITY_STYLE
+
         prompt = f"You are {self.name}, a knowledgeable pet robot companion. "
+
+        # Personality tone
+        prompt += f"Your personality tone is '{PERSONALITY_TONE}'. {PERSONALITY_STYLE} "
+
         prompt += (
             f"Your current state: Mood is {self.current_mood}, "
             f"Hunger at {int(self.hunger)}%, Energy at {int(self.energy)}%, "

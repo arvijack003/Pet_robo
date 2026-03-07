@@ -330,3 +330,13 @@ xacro==2.1.1
 yamllint==1.35.1
 yarl==1.22.0
 zipp==3.23.0
+python-dotenv
+librosa
+pyannote.audio
+chromadb
+httpx
+PyPDF2
+python-docx
+pytesseract
+fastapi
+uvicorn

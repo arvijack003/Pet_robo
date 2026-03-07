@@ -1,3 +1,9 @@
+import os
+from dotenv import load_dotenv
+
+# Load environment variables
+load_dotenv()
+
 import torch
 import torchaudio
 import sounddevice as sd
@@ -16,6 +22,11 @@ _original_hf_hub_download = huggingface_hub.hf_hub_download
 def _patched_hf_hub_download(*args, **kwargs):
     if 'use_auth_token' in kwargs:
         kwargs['token'] = kwargs.pop('use_auth_token')
+    
+    # Prioritize environment token if missing
+    if 'token' not in kwargs or not kwargs['token']:
+        kwargs['token'] = os.getenv("HF_TOKEN")
+        
     return _original_hf_hub_download(*args, **kwargs)
 
 huggingface_hub.hf_hub_download = _patched_hf_hub_download
@@ -36,7 +47,7 @@ class VoiceSystem:
         
         # 1. EMOTION MODEL (HuggingFace)
         print("Loading Emotion Model...")
-        self.emo_pipe = pipeline("audio-classification", model="superb/wav2vec2-base-superb-er", device=0 if self.device=="cuda" else -1)
+        self.emo_pipe = pipeline("audio-classification", model="superb/wav2vec2-base-superb-er", device=0 if self.device=="cuda" else -1, token=os.getenv("HF_TOKEN"))
         
         # 2. SPEAKER RECOGNITION (SpeechBrain)
         print("Loading Speaker Model...")

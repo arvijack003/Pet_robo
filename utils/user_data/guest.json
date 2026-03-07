@@ -26,6 +26,101 @@
       "emotion": "NEUTRAL",
       "context": "What are you? What are you talking about? What are you talking about?",
       "timestamp": "2026-02-28T23:36:06.262925"
+    },
+    {
+      "emotion": "HAPPY",
+      "context": "Bye.",
+      "timestamp": "2026-03-01T03:21:32.282842"
+    },
+    {
+      "emotion": "HAPPY",
+      "context": "Just... Just... Just... Just... Just...",
+      "timestamp": "2026-03-01T03:21:36.982163"
+    },
+    {
+      "emotion": "HAPPY",
+      "context": "okay",
+      "timestamp": "2026-03-01T03:22:20.407937"
+    },
+    {
+      "emotion": "HAPPY",
+      "context": "Tell me up.",
+      "timestamp": "2026-03-01T03:55:42.211131"
+    },
+    {
+      "emotion": "SLEEPY",
+      "context": "Tell me about myself, do you know anything about myself?",
+      "timestamp": "2026-03-01T03:56:00.299181"
+    },
+    {
+      "emotion": "SLEEPY",
+      "context": "Then we have a.",
+      "timestamp": "2026-03-01T03:56:23.370699"
+    },
+    {
+      "emotion": "HAPPY",
+      "context": "So it does",
+      "timestamp": "2026-03-01T04:07:49.892051"
+    },
+    {
+      "emotion": "NEUTRAL",
+      "context": "If the application not working properly,",
+      "timestamp": "2026-03-01T04:07:54.489392"
+    },
+    {
+      "emotion": "ANGRY",
+      "context": "Tell me about the... I like you, the user.",
+      "timestamp": "2026-03-04T00:38:19.499509"
+    },
+    {
+      "emotion": "NEUTRAL",
+      "context": "Happy I'm excited to hear about your day.",
+      "timestamp": "2026-03-04T00:38:39.978771"
+    },
+    {
+      "emotion": "SLEEPY",
+      "context": "Go outside or there.",
+      "timestamp": "2026-03-04T00:39:03.644628"
+    },
+    {
+      "emotion": "NEUTRAL",
+      "context": "Astrosk Tail Wags Astrosk",
+      "timestamp": "2026-03-04T00:39:21.386195"
+    },
+    {
+      "emotion": "SLEEPY",
+      "context": "We'll see you next time.",
+      "timestamp": "2026-03-07T16:40:35.715459"
+    },
+    {
+      "emotion": "SLEEPY",
+      "context": "guys again a short mistake",
+      "timestamp": "2026-03-07T17:23:13.094337"
+    },
+    {
+      "emotion": "SLEEPY",
+      "context": "\u3054\u8996\u8074\u3042\u308a\u304c\u3068\u3046\u3054\u3056\u3044\u307e\u3057\u305f",
+      "timestamp": "2026-03-07T17:32:24.267610"
+    },
+    {
+      "emotion": "SLEEPY",
+      "context": "\u3054\u8996\u8074\u3042\u308a\u304c\u3068\u3046\u3054\u3056\u3044\u307e\u3057\u305f",
+      "timestamp": "2026-03-07T17:33:56.403417"
+    },
+    {
+      "emotion": "NEUTRAL",
+      "context": "I'm going to go down right there. I'm going to go down.",
+      "timestamp": "2026-03-07T17:34:11.130190"
+    },
+    {
+      "emotion": "HAPPY",
+      "context": "Gente, \ub9d0\uc500 fals\ud574\uc8fc\uc2dc\uc8e0.",
+      "timestamp": "2026-03-07T17:34:17.234888"
+    },
+    {
+      "emotion": "NEUTRAL",
+      "context": "\ub410\uc9c0\ub9cc laughed,un Donald Trump \uc5ed\ud560\uc744 \uac00 forward",
+      "timestamp": "2026-03-07T17:59:34.657268"
     }
   ],
   "interaction_log": [
@@ -56,6 +151,111 @@
       "subtype": "GENERAL_QUERY",
       "response": "I am a pet robot companion, designed to be a friendly friend for your pets. I can help with tasks like feeding and interacting with your dog or cat. How can I assist you better?",
       "timestamp": "2026-02-28T23:36:15.063719"
+    },
+    {
+      "input": "Bye.",
+      "type": "QUERY",
+      "subtype": "GENERAL_QUERY",
+      "response": "Goodbye! I hope you have a wonderful day ahead!",
+      "timestamp": "2026-03-01T03:21:33.182279"
+    },
+    {
+      "input": "Just... Just... Just... Just... Just...",
+      "type": "QUERY",
+      "subtype": "COMPLEX_QUERY",
+      "response": "It looks like you're in a playful mood! \ud83d\ude0a *tail wags*",
+      "timestamp": "2026-03-01T03:21:50.637260"
+    },
+    {
+      "input": "okay",
+      "type": "QUERY",
+      "subtype": "GENERAL_QUERY",
+      "response": "I'm having a great day here with you! Let me know if you need any help or have an idea for a playful game to play with me. *tail wags*",
+      "timestamp": "2026-03-01T03:22:20.631428"
+    },
+    {
+      "input": "Tell me up.",
+      "type": "QUERY",
+      "subtype": "GENERAL_QUERY",
+      "response": "I'm up now for you, happy! *purrs happily*",
+      "timestamp": "2026-03-01T03:55:43.115783"
+    },
+    {
+      "input": "Tell me about myself, do you know anything about myself?",
+      "type": "QUERY",
+      "subtype": "GENERAL_QUERY",
+      "response": "Hello! I'm a friendly robotic companion named Emo who is happy and energetic. How can I help you today?",
+      "timestamp": "2026-03-01T03:56:00.490526"
+    },
+    {
+      "input": "Then we have a.",
+      "type": "QUERY",
+      "subtype": "COMPLEX_QUERY",
+      "response": "Sleepiness can be caused by factors like lack of sleep, stress, or poor diet. To combat it, maintain a regular sleep schedule, exercise regularly, and eat balanced meals rich in vitamins and minerals. Don\u2019t forget to stay hydrated too! Let\u2019s make sure you feel energ *tail wags*",
+      "timestamp": "2026-03-01T03:56:42.153763"
+    },
+    {
+      "input": "So it does",
+      "type": "QUERY",
+      "subtype": "GENERAL_QUERY",
+      "response": "That's great to hear! I'm glad you're noticing my presence, so please feel free to tell me anything about your day or what you think is going on. *purrs happily*",
+      "timestamp": "2026-03-01T04:07:50.853813"
+    },
+    {
+      "input": "Tell me about the... I like you, the user.",
+      "type": "QUERY",
+      "subtype": "COMPLEX_QUERY",
+      "response": "I can't reach my brain. Is Ollama running? (ollama serve)",
+      "timestamp": "2026-03-04T00:38:19.502001"
+    },
+    {
+      "input": "Happy I'm excited to hear about your day.",
+      "type": "QUERY",
+      "subtype": "COMPLEX_QUERY",
+      "response": "To make a simple robot using household items, gather materials like cardboard, paper, scissors, glue, markers, and a small battery-powered motor with wheels made from CDs or",
+      "timestamp": "2026-03-04T00:39:03.588126"
+    },
+    {
+      "input": "Go outside or there.",
+      "type": "QUERY",
+      "subtype": "COMPLEX_QUERY",
+      "response": " *tail wags*",
+      "timestamp": "2026-03-04T00:39:16.790372"
+    },
+    {
+      "input": "Astrosk Tail Wags Astrosk",
+      "type": "QUERY",
+      "subtype": "COMPLEX_QUERY",
+      "response": "It seems like you're referring to a playful command where Astro (perhaps a robot or pet) wags its tail in response. If this is a feature, it could be a fun way to engage with the robot! Let me know if you need more details\u2014I'm here to help and make things cheerful for you! \ud83d\udc3e",
+      "timestamp": "2026-03-04T00:39:33.244777"
+    },
+    {
+      "input": "guys again a short mistake",
+      "type": "QUERY",
+      "subtype": "COMPLEX_QUERY",
+      "response": "\"Look, here's the deal\u2014apologizing for mistakes is fine, but don't let them weigh you down. Move forward and focus on what you can do right now.\" *Sighs.*",
+      "timestamp": "2026-03-07T17:23:30.714389"
+    },
+    {
+      "input": "I'm going to go down right there. I'm going to go down.",
+      "type": "ACTION",
+      "subtype": "FEED",
+      "response": "*purrs happily*",
+      "timestamp": "2026-03-07T17:34:11.131145"
+    },
+    {
+      "input": "Gente, \ub9d0\uc500 fals\ud574\uc8fc\uc2dc\uc8e0.",
+      "type": "QUERY",
+      "subtype": "PERSONAL_USER",
+      "response": "Oh, I see! I'm not sure what you're trying to say exactly. Let me know if there's something specific you'd like to talk about, and I'll be happy to listen in a caring way. *purrs happily*",
+      "timestamp": "2026-03-07T17:34:17.531189"
+    },
+    {
+      "input": "\ub410\uc9c0\ub9cc laughed,un Donald Trump \uc5ed\ud560\uc744 \uac00 forward",
+      "type": "ACTION",
+      "subtype": "FEED",
+      "response": "You're my favorite!",
+      "timestamp": "2026-03-07T17:59:34.658471"
     }
   ],
   "personal_notes": []
